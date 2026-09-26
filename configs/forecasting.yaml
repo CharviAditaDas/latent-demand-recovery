@@ -1,0 +1,16 @@
+forecasting:
+  model: lightgbm
+  demand_signals: [raw, recovered]
+  horizon_days: 7
+  quantiles: [0.20, 0.3333, 0.50, 0.6667, 0.80]   # direct; no interpolation
+  multi_horizon_strategy: null    # OPEN D-013
+  tuning_protocol: null           # OPEN D-013
+  seed: null                      # OPEN D-005
+  future_weather: excluded        # A-013
+  future_discount_activity: null  # OPEN D-012
+  scoring_eligibility: fully_observable_target_day
+  metrics:
+    primary: [wape, wpe]
+    secondary: [mae]
+  divergence:
+    materiality_threshold: null   # OPEN D-014 — fixed before test

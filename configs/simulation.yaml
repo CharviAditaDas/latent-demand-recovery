@@ -1,0 +1,12 @@
+simulation:
+  version: "0.0.0"
+  time_step: day
+  burn_in_days: 7                 # A-003, fixed
+  lead_time_days: 1               # A-001 primary
+  lead_time_sensitivity: null     # Phase 6
+  shelf_life_scenarios: [1, 3, 5, 7]   # A-002
+  issuing: FEFO                   # A-006
+  initial_inventory: null         # OPEN D-018
+  order_equation: null            # OPEN D-017
+  regimes: [A, B]
+  capacity_cap_stress_test: false # optional sensitivity only

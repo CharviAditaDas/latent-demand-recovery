@@ -1,0 +1,12 @@
+cohort:
+  candidate_sizes: [5000, 7000, 9000]
+  selected_size: null             # determined by predefined criteria (D-006), NOT model results
+  seed: null                      # OPEN D-005
+  eligibility_rule: null          # OPEN D-020
+  stratification_dimensions: [volume_tier, stockout_intensity, city_id, first_category_id, completeness]
+  allocation: proportional        # proportional => no weights (spec §7)
+  weights: none
+  volume_tier_rule: null          # OPEN D-004
+  stockout_intensity_rule: null   # OPEN D-004
+  size_selection_criteria: null   # OPEN D-006
+  representativeness_criteria: null  # OPEN D-007

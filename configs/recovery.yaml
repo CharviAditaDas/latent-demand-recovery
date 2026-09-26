@@ -1,0 +1,30 @@
+recovery:
+  target: latent_hourly_demand
+  aggregation: daily_sum
+  methods: [seasonal_profile, tobit, gbm]   # exactly these three (spec §9)
+  tobit_spec: null                # OPEN D-015
+  gbm_spec: null                  # OPEN D-016
+  permitted_features: [historical_sales, historical_stockout, calendar, activity_flag, discount, weather, store_id, product_id, category]
+
+masking:
+  library_source_splits: [train, validation]   # never test
+  eligibility: fully_observable_only
+  stratification: [volume_tier, city_id, first_category_id]
+  stratification_fallback: null   # OPEN D-009
+  masked_sales_representation: null  # OPEN D-008 (zero | nan)
+  masked_stock_status: 1
+  replications: 5
+  seed_0: null                    # OPEN D-005 ; Seed_r = seed_0 + r, r=0..4
+  test_seed: null                 # OPEN D-005
+
+metrics:
+  primary: [wape, wpe, rho_ds]
+  secondary: [mae]
+  rho_ds_definition: null         # OPEN D-010
+
+confidence:
+  coverage: 0.90
+  calibration_split: validation_masking
+  conformal_variant: null         # OPEN D-011
+  epsilon: null                   # OPEN D-011
+  tercile_labels: [HIGH, MEDIUM, LOW]   # bottom/middle/top RU tercile, thresholds learned

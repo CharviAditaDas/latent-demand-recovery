@@ -1,0 +1,12 @@
+# Relative-cost scenarios (spec §16). Same for raw and recovered pipelines.
+cost_scenarios:
+  - {cu_co: 0.25, cr: 0.20}
+  - {cu_co: 0.5,  cr: 0.3333}
+  - {cu_co: 1.0,  cr: 0.50}
+  - {cu_co: 2.0,  cr: 0.6667}
+  - {cu_co: 4.0,  cr: 0.80}
+cost_normalization: null          # OPEN D-019 (e.g. Cu + Co = 1)
+economics:
+  primary: ntc
+  supporting: [lost_sales_rate, fill_rate, spoilage_rate, avg_inventory_exposure, order_divergence]
+  currency_claims: false

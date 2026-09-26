@@ -1,0 +1,77 @@
+# ------------------------------------------------------------------
+# SECRETS — never commit
+# ------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+credentials*.json
+service_account*.json
+.streamlit/secrets.toml
+**/.streamlit/secrets.toml
+secrets.toml
+*.secret
+*.token
+
+# ------------------------------------------------------------------
+# RAW DATASET — never commit (lives outside the repo; see configs/data.yaml)
+# ------------------------------------------------------------------
+*.parquet
+!artifacts/**/*.parquet
+data/
+datasets/
+DATASET/
+*.arrow
+*.feather
+.cache/
+hf_cache/
+.huggingface/
+
+# Large/temporary computation outputs
+tmp/
+scratch/
+work/
+runs/tmp/
+*.tmp
+*.lock.tmp
+
+# Model artifacts: only compact, reviewed checkpoints under artifacts/model_checkpoints
+*.bin
+*.pt
+*.onnx
+!artifacts/model_checkpoints/**
+
+# ------------------------------------------------------------------
+# Python
+# ------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+.python-version
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# ------------------------------------------------------------------
+# OS / editor
+# ------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
