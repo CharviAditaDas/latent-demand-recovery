@@ -1,5 +1,6 @@
 # Core (Phase 0–1). Later phases add: lightgbm, scipy, statsmodels, duckdb, streamlit,
 # sqlalchemy, alembic, psycopg — pinned when introduced.
+numpy>=1.26
 pyarrow>=17
 polars>=1.10
 pyyaml>=6
