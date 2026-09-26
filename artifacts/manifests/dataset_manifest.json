@@ -5,8 +5,8 @@
   "revision": "01a4be637d72261d180f14a96c3c1aec8c0c1e1e",
   "license": "cc-by-4.0",
   "source_url": "https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K",
-  "verified_at_utc": "2026-09-26T17:18:29+00:00",
-  "verified_by": "scripts/verify_dataset.py @ 660055c9d785d72e6176af5dd258770b2181e3d6",
+  "verified_at_utc": "2026-09-26T17:19:09+00:00",
+  "verified_by": "scripts/verify_dataset.py @ 2482fe965e5a3012adc26fb8c07347698ba8e416",
   "files": [
     {
       "split": "train",
@@ -228,8 +228,8 @@
     }
   },
   "resource_usage": {
-    "peak_rss_gb": 1.027,
-    "peak_cpu_percent": 33.0
+    "peak_rss_gb": 0.941,
+    "peak_cpu_percent": 32.9
   },
   "status": "VERIFIED",
   "failures": []

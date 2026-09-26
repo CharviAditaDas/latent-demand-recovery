@@ -59,8 +59,8 @@ The raw dataset is **never** committed. See `docs/reproducibility.md`.
 
 | Phase | Scope | Status |
 |---|---|---|
-| 0 | Architecture, environment, methodology freeze | in progress |
-| 1 | Dataset acquisition, profiling, data quality, cohort | in progress (acquisition) |
+| 0 | Architecture, environment, methodology freeze | complete (open decisions in decision_log) |
+| 1 | Dataset acquisition, profiling, data quality, cohort | acquisition VERIFIED; profiling next |
 | 2 | Controlled masking + demand recovery | not started |
 | 3 | Raw vs recovered forecasting | not started |
 | 4 | Newsvendor + perishable simulation + economics | not started |
