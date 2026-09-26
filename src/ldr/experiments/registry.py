@@ -14,12 +14,17 @@ from ldr.utils.resources import execution_env
 REGISTRY_FILE = REGISTRY_DIR / "experiments.jsonl"
 
 
+# Paths whose uncommitted changes make a run non-reproducible. Output artifacts are excluded:
+# a run legitimately rewrites them before it is registered.
+CODE_PATHS = ("src", "scripts", "configs", "pyproject.toml", "requirements.txt")
+
+
 def code_commit() -> str:
-    """Current HEAD SHA, suffixed with '+dirty' if tracked files have uncommitted changes."""
+    """Current HEAD SHA, suffixed with '+dirty' if code/config paths have uncommitted changes."""
     try:
         sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, text=True).strip()
         dirty = subprocess.run(
-            ["git", "diff", "--quiet", "HEAD", "--"], cwd=REPO_ROOT
+            ["git", "diff", "--quiet", "HEAD", "--", *CODE_PATHS], cwd=REPO_ROOT
         ).returncode != 0
         return sha + ("+dirty" if dirty else "")
     except (OSError, subprocess.CalledProcessError):
@@ -75,6 +80,6 @@ class ExperimentRecord:
 
 def register(record: ExperimentRecord) -> str:
     REGISTRY_DIR.mkdir(parents=True, exist_ok=True)
-    with open(REGISTRY_FILE, "a", encoding="utf-8") as f:
+    with open(REGISTRY_FILE, "a", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(record.to_dict(), sort_keys=True) + "\n")
     return record.experiment_id

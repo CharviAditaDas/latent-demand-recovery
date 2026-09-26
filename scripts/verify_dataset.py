@@ -28,6 +28,7 @@ def main() -> None:
     ds = cfg["dataset"]
     target = dataset_dir(cfg.get("local_dataset_dir"))
     specs = file_specs(cfg)
+    commit = code_commit()  # captured before any output is written
     failures: list[str] = []
 
     files, integrity, schema_checks = [], {}, {}
@@ -58,7 +59,7 @@ def main() -> None:
         "license": ds["license"],
         "source_url": f"https://huggingface.co/datasets/{ds['repo_id']}",
         "verified_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "verified_by": f"scripts/verify_dataset.py @ {code_commit()}",
+        "verified_by": f"scripts/verify_dataset.py @ {commit}",
         "files": files,
         "schema_check": schema_checks,
         "basic_integrity": integrity,
@@ -68,7 +69,8 @@ def main() -> None:
     }
     MANIFEST_DIR.mkdir(parents=True, exist_ok=True)
     out = MANIFEST_DIR / "dataset_manifest.json"
-    out.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(manifest, indent=2) + "\n")
     print(json.dumps({k: manifest[k] for k in ("status", "failures", "basic_integrity", "resource_usage")}, indent=2))
 
     if not failures:
@@ -82,6 +84,7 @@ def main() -> None:
                 config={"data": cfg["dataset"], "schema": cfg["schema"]},
                 results_location=str(out.relative_to(REPO_ROOT).as_posix()),
                 notes="Dataset acquisition and checksum/schema/integrity verification.",
+                code_commit=commit,
             )
         )
     sys.exit(1 if failures else 0)

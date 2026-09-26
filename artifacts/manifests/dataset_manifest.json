@@ -5,8 +5,8 @@
   "revision": "01a4be637d72261d180f14a96c3c1aec8c0c1e1e",
   "license": "cc-by-4.0",
   "source_url": "https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K",
-  "verified_at_utc": "2026-09-26T17:17:56+00:00",
-  "verified_by": "scripts/verify_dataset.py @ 734297e287a23ed5050616881eb26daefb4b7709+dirty",
+  "verified_at_utc": "2026-09-26T17:18:29+00:00",
+  "verified_by": "scripts/verify_dataset.py @ 660055c9d785d72e6176af5dd258770b2181e3d6",
   "files": [
     {
       "split": "train",
@@ -196,25 +196,15 @@
       "expected_fields_present": true,
       "missing": [],
       "unexpected": [],
-      "type_mismatches": {
-        "hours_stock_status": {
-          "expected": "list<int32>",
-          "actual": "list<int64>"
-        }
-      },
-      "ok": false
+      "type_mismatches": {},
+      "ok": true
     },
     "eval": {
       "expected_fields_present": true,
       "missing": [],
       "unexpected": [],
-      "type_mismatches": {
-        "hours_stock_status": {
-          "expected": "list<int32>",
-          "actual": "list<int64>"
-        }
-      },
-      "ok": false
+      "type_mismatches": {},
+      "ok": true
     }
   },
   "basic_integrity": {
@@ -224,7 +214,7 @@
       "distinct_dates": 90,
       "min_dt": "2024-03-28",
       "max_dt": "2024-06-25",
-      "distinct_store_sku_dt": "4500000",
+      "distinct_store_sku_dt": 4500000,
       "duplicate_store_sku_dt_rows": 0
     },
     "eval": {
@@ -233,17 +223,14 @@
       "distinct_dates": 7,
       "min_dt": "2024-06-26",
       "max_dt": "2024-07-02",
-      "distinct_store_sku_dt": "350000",
+      "distinct_store_sku_dt": 350000,
       "duplicate_store_sku_dt_rows": 0
     }
   },
   "resource_usage": {
-    "peak_rss_gb": 0.855,
-    "peak_cpu_percent": 43.1
+    "peak_rss_gb": 1.027,
+    "peak_cpu_percent": 33.0
   },
-  "status": "FAILED",
-  "failures": [
-    "schema problem in train.parquet: {'expected_fields_present': True, 'missing': [], 'unexpected': [], 'type_mismatches': {'hours_stock_status': {'expected': 'list<int32>', 'actual': 'list<int64>'}}, 'ok': False}",
-    "schema problem in eval.parquet: {'expected_fields_present': True, 'missing': [], 'unexpected': [], 'type_mismatches': {'hours_stock_status': {'expected': 'list<int32>', 'actual': 'list<int64>'}}, 'ok': False}"
-  ]
+  "status": "VERIFIED",
+  "failures": []
 }
