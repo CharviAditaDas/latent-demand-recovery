@@ -50,3 +50,10 @@ def test_frozen_spec_values_in_configs():
     assert [s["cu_co"] for s in sc["cost_scenarios"]] == [0.25, 0.5, 1.0, 2.0, 4.0]
     for s in sc["cost_scenarios"]:
         assert s["cr"] == pytest.approx(s["cu_co"] / (1 + s["cu_co"]), abs=1e-4)
+
+
+@pytest.mark.parametrize(
+    "name", ["data", "cohort", "recovery", "forecasting", "simulation", "scenarios", "application"]
+)
+def test_every_config_parses(name):
+    assert isinstance(load_config(name), dict)

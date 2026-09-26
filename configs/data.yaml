@@ -23,7 +23,7 @@ dataset:
       expected_rows: 350000
 
 # Local dataset directory. Overridden by env var LDR_DATASET_DIR (remote sessions set their own).
-local_dataset_dir: "C:\Users\charv\Downloads\3rd year sem 1\DESIGN PROJECT\Fresh Retail 50K\DATASET"
+local_dataset_dir: 'C:\Users\charv\Downloads\3rd year sem 1\DESIGN PROJECT\Fresh Retail 50K\DATASET'
 
 schema:
   series_key: [store_id, product_id]
@@ -41,7 +41,7 @@ schema:
     sale_amount: float64
     hours_sale: list<float64>
     stock_hour6_22_cnt: int32
-    hours_stock_status: list<int32>
+    hours_stock_status: list<int64>   # card says Sequence(int32); physical file is int64 (A-019)
     discount: float64
     holiday_flag: int32
     activity_flag: int32

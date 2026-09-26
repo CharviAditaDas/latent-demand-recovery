@@ -1,0 +1,249 @@
+{
+  "manifest_version": "1.0",
+  "dataset": "Dingdong-Inc/FreshRetailNet-50K",
+  "dataset_version": "1.0",
+  "revision": "01a4be637d72261d180f14a96c3c1aec8c0c1e1e",
+  "license": "cc-by-4.0",
+  "source_url": "https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K",
+  "verified_at_utc": "2026-09-26T17:17:56+00:00",
+  "verified_by": "scripts/verify_dataset.py @ 734297e287a23ed5050616881eb26daefb4b7709+dirty",
+  "files": [
+    {
+      "split": "train",
+      "remote_path": "data/train.parquet",
+      "local_filename": "train.parquet",
+      "size_bytes": 106436287,
+      "sha256": "6706832db892bbae4969c19d87e07975d2543d2ba7d7d4756360654785de5a3d",
+      "sha256_expected_hf_lfs": "6706832db892bbae4969c19d87e07975d2543d2ba7d7d4756360654785de5a3d",
+      "sha256_match": true,
+      "num_rows": 4500000,
+      "expected_rows": 4500000,
+      "rows_match": true,
+      "num_row_groups": 4500,
+      "schema": [
+        {
+          "name": "city_id",
+          "type": "int64"
+        },
+        {
+          "name": "store_id",
+          "type": "int64"
+        },
+        {
+          "name": "management_group_id",
+          "type": "int64"
+        },
+        {
+          "name": "first_category_id",
+          "type": "int64"
+        },
+        {
+          "name": "second_category_id",
+          "type": "int64"
+        },
+        {
+          "name": "third_category_id",
+          "type": "int64"
+        },
+        {
+          "name": "product_id",
+          "type": "int64"
+        },
+        {
+          "name": "dt",
+          "type": "string"
+        },
+        {
+          "name": "sale_amount",
+          "type": "double"
+        },
+        {
+          "name": "hours_sale",
+          "type": "list<element: double>"
+        },
+        {
+          "name": "stock_hour6_22_cnt",
+          "type": "int32"
+        },
+        {
+          "name": "hours_stock_status",
+          "type": "list<element: int64>"
+        },
+        {
+          "name": "discount",
+          "type": "double"
+        },
+        {
+          "name": "holiday_flag",
+          "type": "int32"
+        },
+        {
+          "name": "activity_flag",
+          "type": "int32"
+        },
+        {
+          "name": "precpt",
+          "type": "double"
+        },
+        {
+          "name": "avg_temperature",
+          "type": "double"
+        },
+        {
+          "name": "avg_humidity",
+          "type": "double"
+        },
+        {
+          "name": "avg_wind_level",
+          "type": "double"
+        }
+      ]
+    },
+    {
+      "split": "eval",
+      "remote_path": "data/eval.parquet",
+      "local_filename": "eval.parquet",
+      "size_bytes": 8440124,
+      "sha256": "1b118840664280c6b88bffc84c80ee1f54c05d911e354b7599e5da10995e960e",
+      "sha256_expected_hf_lfs": "1b118840664280c6b88bffc84c80ee1f54c05d911e354b7599e5da10995e960e",
+      "sha256_match": true,
+      "num_rows": 350000,
+      "expected_rows": 350000,
+      "rows_match": true,
+      "num_row_groups": 350,
+      "schema": [
+        {
+          "name": "city_id",
+          "type": "int64"
+        },
+        {
+          "name": "store_id",
+          "type": "int64"
+        },
+        {
+          "name": "management_group_id",
+          "type": "int64"
+        },
+        {
+          "name": "first_category_id",
+          "type": "int64"
+        },
+        {
+          "name": "second_category_id",
+          "type": "int64"
+        },
+        {
+          "name": "third_category_id",
+          "type": "int64"
+        },
+        {
+          "name": "product_id",
+          "type": "int64"
+        },
+        {
+          "name": "dt",
+          "type": "string"
+        },
+        {
+          "name": "sale_amount",
+          "type": "double"
+        },
+        {
+          "name": "hours_sale",
+          "type": "list<element: double>"
+        },
+        {
+          "name": "stock_hour6_22_cnt",
+          "type": "int32"
+        },
+        {
+          "name": "hours_stock_status",
+          "type": "list<element: int64>"
+        },
+        {
+          "name": "discount",
+          "type": "double"
+        },
+        {
+          "name": "holiday_flag",
+          "type": "int32"
+        },
+        {
+          "name": "activity_flag",
+          "type": "int32"
+        },
+        {
+          "name": "precpt",
+          "type": "double"
+        },
+        {
+          "name": "avg_temperature",
+          "type": "double"
+        },
+        {
+          "name": "avg_humidity",
+          "type": "double"
+        },
+        {
+          "name": "avg_wind_level",
+          "type": "double"
+        }
+      ]
+    }
+  ],
+  "schema_check": {
+    "train": {
+      "expected_fields_present": true,
+      "missing": [],
+      "unexpected": [],
+      "type_mismatches": {
+        "hours_stock_status": {
+          "expected": "list<int32>",
+          "actual": "list<int64>"
+        }
+      },
+      "ok": false
+    },
+    "eval": {
+      "expected_fields_present": true,
+      "missing": [],
+      "unexpected": [],
+      "type_mismatches": {
+        "hours_stock_status": {
+          "expected": "list<int32>",
+          "actual": "list<int64>"
+        }
+      },
+      "ok": false
+    }
+  },
+  "basic_integrity": {
+    "train": {
+      "rows": 4500000,
+      "distinct_series": 50000,
+      "distinct_dates": 90,
+      "min_dt": "2024-03-28",
+      "max_dt": "2024-06-25",
+      "distinct_store_sku_dt": "4500000",
+      "duplicate_store_sku_dt_rows": 0
+    },
+    "eval": {
+      "rows": 350000,
+      "distinct_series": 50000,
+      "distinct_dates": 7,
+      "min_dt": "2024-06-26",
+      "max_dt": "2024-07-02",
+      "distinct_store_sku_dt": "350000",
+      "duplicate_store_sku_dt_rows": 0
+    }
+  },
+  "resource_usage": {
+    "peak_rss_gb": 0.855,
+    "peak_cpu_percent": 43.1
+  },
+  "status": "FAILED",
+  "failures": [
+    "schema problem in train.parquet: {'expected_fields_present': True, 'missing': [], 'unexpected': [], 'type_mismatches': {'hours_stock_status': {'expected': 'list<int32>', 'actual': 'list<int64>'}}, 'ok': False}",
+    "schema problem in eval.parquet: {'expected_fields_present': True, 'missing': [], 'unexpected': [], 'type_mismatches': {'hours_stock_status': {'expected': 'list<int32>', 'actual': 'list<int64>'}}, 'ok': False}"
+  ]
+}
