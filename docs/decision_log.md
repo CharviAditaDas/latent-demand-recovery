@@ -55,9 +55,10 @@ Status legend: `OPEN` · `APPROVED (date, option)` · `SUPERSEDED`.
 - **Needed by:** Phase 2 · **Status:** OPEN
 
 ### D-010: Definition of the decoupling score ρ_DS
-- **Issue:** ρ_DS is a primary recovery metric, but the spec does not define it.
-- **Candidate:** the Spearman correlation between recovered demand and the stock-availability signal (or the observed-sales shortfall) on masked hours. A value near 0 would mean the recovery is decoupled from the censoring artefact. **The owner must supply or approve the exact formula**, ideally with the literature reference it comes from.
-- **Needed by:** Phase 2 · **Status:** OPEN
+- **Resolved source (2026-09-26):** paper Eq. 6, ρ_DS = Σ w_i·Pearson(SR_i, d_i) with w_i = μ_i/Σμ, verified against the official code (frn-50k-baseline @ 8af694a). The earlier Spearman candidate is **SUPERSEDED**.
+- **Evidence and specification:** `docs/metrics/decoupling_score.md`. Implementation: `src/ldr/evaluation/decoupling.py` (defaults = reference implementation).
+- **Open sub-decisions:** flags F1–F6 (holiday grouping, stockout-day restriction, distinct-SR filter, NaN weighting, SR window, computation on natural stockouts vs masked days).
+- **Needed by:** Phase 2 · **Status:** PROPOSED (formula verified; F1–F6 await approval)
 
 ### D-011: Conformal variant and ε
 - **Recommendation:** Split-conformal on absolute residuals of daily recovered demand, calibrated on validation-masking replications. Use conformalized quantile regression (CQR) for the GBM if quantile heads are trained. ε = 1e-6 in normalized units, and the share of predictions hitting the ε floor is reported.
