@@ -1,0 +1,5 @@
+# Normalize line endings so file hashes are identical on Windows and Linux (remote) checkouts.
+* text=auto eol=lf
+*.parquet binary
+*.png binary
+*.txt.gz binary
