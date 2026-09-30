@@ -1,0 +1,5 @@
+# Research engine (local / remote computation). Includes the application runtime.
+-r requirements.txt
+scipy==1.16.2
+lightgbm==4.6.0
+psutil==7.1.0

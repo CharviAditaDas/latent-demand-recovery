@@ -18,7 +18,7 @@ from ldr.utils.resources import ResourceGuard, apply_thread_limits
 apply_thread_limits()
 
 from ldr.data.acquisition import basic_integrity, check_schema, file_specs, verify_local_file  # noqa: E402
-from ldr.experiments.registry import ExperimentRecord, code_commit, register  # noqa: E402
+from ldr.experiments.registry import ExperimentRecord, provenance, register  # noqa: E402
 from ldr.utils.config import load_config  # noqa: E402
 from ldr.utils.paths import MANIFEST_DIR, REPO_ROOT, dataset_dir  # noqa: E402
 
@@ -28,7 +28,8 @@ def main() -> None:
     ds = cfg["dataset"]
     target = dataset_dir(cfg.get("local_dataset_dir"))
     specs = file_specs(cfg)
-    commit = code_commit()  # captured before any output is written
+    prov = provenance()  # captured before any output is written
+    commit = prov["commit"] + ("" if prov["clean"] else "+dirty")
     failures: list[str] = []
 
     files, integrity, schema_checks = [], {}, {}
@@ -84,7 +85,7 @@ def main() -> None:
                 config={"data": cfg["dataset"], "schema": cfg["schema"]},
                 results_location=str(out.relative_to(REPO_ROOT).as_posix()),
                 notes="Dataset acquisition and checksum/schema/integrity verification.",
-                code_commit=commit,
+                provenance=prov,
             )
         )
     sys.exit(1 if failures else 0)

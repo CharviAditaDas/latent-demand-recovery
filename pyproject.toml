@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ldr"
-version = "0.1.0"
+version = "0.2.0"
 description = "Latent demand recovery for perishable retail inventory decisions (FreshRetailNet-50K)"
 requires-python = ">=3.11"
 authors = [{ name = "Charvi Adita Das" }]
@@ -16,5 +16,14 @@ where = ["src"]
 testpaths = ["tests"]
 addopts = "-q"
 markers = [
-    "dataset: requires the local frozen dataset (skipped if absent)",
+    "dataset: requires the local frozen dataset or generated research artifacts (skipped if absent)",
 ]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = [".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+ignore = ["E501", "B008", "B905"]

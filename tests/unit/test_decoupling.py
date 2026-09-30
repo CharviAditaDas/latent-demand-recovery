@@ -31,7 +31,7 @@ def _reference_numpy(df: pl.DataFrame) -> float:
     for r in rows:
         pairs.setdefault((r["store_id"], r["product_id"]), []).append(r)
     num = den = 0.0
-    for key, rs in pairs.items():
+    for rs in pairs.values():
         non_so = [r["sale_amount"] for r in rs if r["stock_hour6_22_cnt"] == 0]
         if not non_so:
             continue

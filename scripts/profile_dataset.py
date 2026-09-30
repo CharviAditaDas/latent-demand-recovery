@@ -17,6 +17,7 @@ import argparse
 import json
 import os
 import platform
+import shutil
 import sys
 import tempfile
 import time
@@ -30,7 +31,7 @@ apply_thread_limits()
 import psutil  # noqa: E402
 
 from ldr.data import profiling as P  # noqa: E402
-from ldr.experiments.registry import ExperimentRecord, code_commit, register  # noqa: E402
+from ldr.experiments.registry import ExperimentRecord, provenance, register  # noqa: E402
 from ldr.utils.config import load_config  # noqa: E402
 from ldr.utils.hashing import sha256_file  # noqa: E402
 from ldr.utils.paths import MANIFEST_DIR, REPO_ROOT, REPORTS_DIR, dataset_dir  # noqa: E402
@@ -42,7 +43,8 @@ def main() -> None:
     ap.add_argument("--sample-stores", type=int, default=0, help="dev smoke test on the first N stores")
     args = ap.parse_args()
 
-    commit = code_commit()
+    prov = provenance()
+    commit = prov["commit"] + ("" if prov["clean"] else "+dirty")
     cfg = load_config("data")
     ddir = dataset_dir(cfg.get("local_dataset_dir"))
     manifest = json.loads((MANIFEST_DIR / "dataset_manifest.json").read_text(encoding="utf-8"))
@@ -105,6 +107,9 @@ def main() -> None:
         f.write(json.dumps(profile, indent=2, default=str) + "\n")
     print(f"runtime {runtime:.1f}s, peak RSS {guard.peak_rss_gb:.2f} GB -> {out_dir}")
 
+    if tmp is not None:  # smoke mode: never leave dataset subsets on disk
+        shutil.rmtree(tmp, ignore_errors=True)
+        return
     if not args.sample_stores:
         register(
             ExperimentRecord(
@@ -116,7 +121,7 @@ def main() -> None:
                 config={"chunks": args.chunks, "tol": 1e-6, "module": "ldr.data.profiling"},
                 results_location=str(out_dir.relative_to(REPO_ROOT).as_posix()),
                 notes="Diagnostic profiling for decision-resolution gate (D-001..D-007, D-020). No modelling.",
-                code_commit=commit,
+                provenance=prov,
             )
         )
 

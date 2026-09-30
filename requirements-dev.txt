@@ -1,0 +1,4 @@
+# Tests and lint (CI).
+-r requirements-research.txt
+pytest==8.4.2
+ruff==0.13.3
