@@ -1,0 +1,12 @@
+check,fields,affected_rows_or_items,rule,action,timestamp_utc,profiling_commit
+"duplicates","store_id,product_id,dt","0","none found","none","2026-09-30T21:51:02+00:00","eaa812c"
+"malformed_hourly_arrays","hours_sale,hours_stock_status","0","length != 24 or null","none found","2026-09-30T21:51:02+00:00","eaa812c"
+"invalid_sales","hours_sale","0","non-finite or negative","none found","2026-09-30T21:51:02+00:00","eaa812c"
+"status_domain","hours_stock_status","0","values outside {0,1}","none found","2026-09-30T21:51:02+00:00","eaa812c"
+"count_consistency","stock_hour6_22_cnt","0","count != sum(status[6:22])","none found","2026-09-30T21:51:02+00:00","eaa812c"
+"daily_sum_consistency","sale_amount","0","|sale_amount - sum(hours_sale)| > 1e-6","none found","2026-09-30T21:51:02+00:00","eaa812c"
+"discount_zero","discount","17373","discount <= 0 or > 1 (card: 1.0 = no discount)","RETAINED unchanged; flagged anomaly; Tobit uses a discount==0 indicator","2026-09-30T21:51:02+00:00","eaa812c"
+"nulls","all columns","0","null values","none found","2026-09-30T21:51:02+00:00","eaa812c"
+"date_parse","dt","0","unparseable dates","none found","2026-09-30T21:51:02+00:00","eaa812c"
+"series_exclusion","series","0","incomplete series (D-020)","excluded from cohort eligibility; listed in exclusion_log.csv","2026-09-30T21:51:02+00:00","eaa812c"
+"partial_hour_stockouts","hours_stock_status,hours_sale","831726","status 1 with sales > 0","RETAINED; treated as censored lower bound","2026-09-30T21:51:02+00:00","eaa812c"

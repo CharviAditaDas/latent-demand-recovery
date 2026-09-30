@@ -1,0 +1,62 @@
+[
+  {
+    "n": 5000,
+    "passes": true,
+    "checks": {
+      "representativeness_smd": true,
+      "representativeness_tvd": true,
+      "stability_cv": true,
+      "min_cell_coverage": true,
+      "feasibility_memory": true
+    },
+    "max_abs_smd": 0.006876656619507209,
+    "max_tvd": 0.008680000000000004,
+    "stability_cv": {
+      "log_trn_mean_sales": 0.002610210409038143,
+      "trn_so_share_window": 0.0017531878127577376,
+      "trn_observable_day_share": 0.0021453433537872045
+    },
+    "min_cell": 68,
+    "estimated_working_set_gb": 0.346
+  },
+  {
+    "n": 7000,
+    "passes": true,
+    "checks": {
+      "representativeness_smd": true,
+      "representativeness_tvd": true,
+      "stability_cv": true,
+      "min_cell_coverage": true,
+      "feasibility_memory": true
+    },
+    "max_abs_smd": 0.006607579132610812,
+    "max_tvd": 0.006102857142857167,
+    "stability_cv": {
+      "log_trn_mean_sales": 0.0016787118886633704,
+      "trn_so_share_window": 0.001288688283872529,
+      "trn_observable_day_share": 0.0018000173173399654
+    },
+    "min_cell": 94,
+    "estimated_working_set_gb": 0.484
+  },
+  {
+    "n": 9000,
+    "passes": true,
+    "checks": {
+      "representativeness_smd": true,
+      "representativeness_tvd": true,
+      "stability_cv": true,
+      "min_cell_coverage": true,
+      "feasibility_memory": true
+    },
+    "max_abs_smd": 0.003737323001341801,
+    "max_tvd": 0.00530888888888888,
+    "stability_cv": {
+      "log_trn_mean_sales": 0.0009051260834725589,
+      "trn_so_share_window": 0.0012001426897572656,
+      "trn_observable_day_share": 0.001703308637310012
+    },
+    "min_cell": 122,
+    "estimated_working_set_gb": 0.622
+  }
+]
