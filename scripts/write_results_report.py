@@ -146,6 +146,13 @@ Default scenario `{dflt}` (Cu/Co = 1, S = 3, L = 1, external holdout):
 
 {md_table(op)}
 
+**Interpretation caveat (Regime B).** On censored days, the Regime B evaluation demand is the
+same frozen recovered demand the recovered pipeline is trained on. Regime B REV therefore partly
+reflects agreement between the policy's demand signal and the evaluation trajectory, and it is an
+upper-leaning, reconstructed-demand estimate. **Regime A (known demand) is the controlled test.**
+With no artificial censoring there, the gain is smaller and vanishes when lost sales are expensive
+(see RQ5).
+
 ## RQ5: When does recovery matter most?
 REV by shelf life (rows) and Cu/Co (columns), Regime B external, L = 1:
 

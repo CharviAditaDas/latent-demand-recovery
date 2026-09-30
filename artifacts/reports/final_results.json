@@ -1,0 +1,173 @@
+{
+  "generated_at_utc": "2026-09-30T22:23:58+00:00",
+  "cohort_id": "COH-5000-7f0b57bf",
+  "recovery_method": "seasonal_profile",
+  "rq1": {
+    "observable_day_share_population": 0.557332,
+    "cohort_censored_day_share": 0.4422844444444444,
+    "recovered_vs_observed_gap": 0.19458333564517916,
+    "rho_ds_raw": -0.5592650179813798
+  },
+  "rq2": [
+    {
+      "method": "seasonal_profile",
+      "val daily WAPE": 0.1963967814528087,
+      "val daily WPE": 0.030574330889311177,
+      "test daily WAPE": 0.2144879023245936,
+      "test daily WPE": 0.007745779392053396,
+      "test hourly MAE": 0.06514076775542453,
+      "rho_DS (0-89)": -0.026145059883316314,
+      "PI90 coverage": 0.870108803165183
+    },
+    {
+      "method": "tobit",
+      "val daily WAPE": 0.7250642330121784,
+      "val daily WPE": 0.5762218059259075,
+      "test daily WAPE": 0.7492027127659138,
+      "test daily WPE": 0.5916581501899318,
+      "test hourly MAE": 0.1375015766637999,
+      "rho_DS (0-89)": 0.4348128297730249,
+      "PI90 coverage": 0.8917111770524233
+    },
+    {
+      "method": "gbm",
+      "val daily WAPE": 0.5614332052063731,
+      "val daily WPE": 0.511294999962936,
+      "test daily WAPE": 0.5344091548929902,
+      "test daily WPE": 0.4615207161637679,
+      "test hourly MAE": 0.105849974029862,
+      "rho_DS (0-89)": 0.4354183519795787,
+      "PI90 coverage": 0.894757665677547
+    }
+  ],
+  "rq3": [
+    {
+      "segment": "validation",
+      "WAPE raw": 0.3279675065816733,
+      "WAPE recovered": 0.34126077456402043,
+      "WPE raw": -0.01388624362146002,
+      "WPE recovered": 0.11008357918089251,
+      "MAE raw": 0.3293581341905217,
+      "MAE recovered": 0.3427077674685067,
+      "scored target-days": 172711
+    },
+    {
+      "segment": "internal_test",
+      "WAPE raw": 0.339117593719965,
+      "WAPE recovered": 0.3437714848601149,
+      "WPE raw": -0.07066488270456334,
+      "WPE recovered": 0.046084002648662296,
+      "MAE raw": 0.3585175499831036,
+      "MAE recovered": 0.3634376770433127,
+      "scored target-days": 281933
+    },
+    {
+      "segment": "external",
+      "WAPE raw": 0.33106813479870395,
+      "WAPE recovered": 0.33178514206986387,
+      "WPE raw": -0.09709183098895761,
+      "WPE recovered": 0.007768855477866221,
+      "MAE raw": 0.3931122440751556,
+      "MAE recovered": 0.39396362271223057,
+      "scored target-days": 20581
+    }
+  ],
+  "rq4_default": {
+    "scenario": "B-external-NONE-R1.0-S3-L1",
+    "rev": 0.2588728652795024,
+    "rev_ci_low": 0.24591826874584444,
+    "rev_ci_high": 0.2712978713524731,
+    "share_decisions_material_order_change": 0.47682857142857143
+  },
+  "rq5_counts": {
+    "B_external_L1": {
+      "cells": 20,
+      "rev_positive": 20,
+      "ci_above_zero": 20,
+      "ci_below_zero": 0
+    },
+    "B_internal_L1": {
+      "cells": 20,
+      "rev_positive": 20,
+      "ci_above_zero": 20,
+      "ci_below_zero": 0
+    },
+    "B_external_L2": {
+      "cells": 20,
+      "rev_positive": 20,
+      "ci_above_zero": 20,
+      "ci_below_zero": 0
+    }
+  },
+  "rq5_mean_rev_by_ratio_external": [
+    {
+      "cost_ratio": 0.25,
+      "mean_rev": 0.19127957151145175
+    },
+    {
+      "cost_ratio": 0.5,
+      "mean_rev": 0.20130674045390812
+    },
+    {
+      "cost_ratio": 1.0,
+      "mean_rev": 0.22009452302307847
+    },
+    {
+      "cost_ratio": 2.0,
+      "mean_rev": 0.24877085418347905
+    },
+    {
+      "cost_ratio": 4.0,
+      "mean_rev": 0.28509656166604286
+    }
+  ],
+  "regime_a": {
+    "n_series": 120,
+    "incidence_levels": {
+      "LOW": 0.34285714285714286,
+      "MEDIUM": 0.42857142857142855,
+      "HIGH": 0.5285714285714286
+    },
+    "history_days": [
+      42,
+      88
+    ],
+    "NONE": {
+      "artificial_stockout_hours": 0.0,
+      "hidden_sales": 0.0,
+      "seed": 3100
+    },
+    "LOW": {
+      "artificial_stockout_hours": 17483.0,
+      "hidden_sales": 1068.070068359375,
+      "seed": 3101
+    },
+    "MEDIUM": {
+      "artificial_stockout_hours": 21788.0,
+      "hidden_sales": 1343.3599853515625,
+      "seed": 3102
+    },
+    "HIGH": {
+      "artificial_stockout_hours": 26829.0,
+      "hidden_sales": 1635.1800537109375,
+      "seed": 3103
+    }
+  },
+  "portfolio": {
+    "dri": [
+      {
+        "dri_level": "MEDIUM",
+        "count": 873
+      },
+      {
+        "dri_level": "LOW",
+        "count": 1439
+      },
+      {
+        "dri_level": "HIGH",
+        "count": 2688
+      }
+    ],
+    "with_opportunity_flag": 4944
+  }
+}

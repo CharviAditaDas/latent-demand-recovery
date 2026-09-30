@@ -1,0 +1,61 @@
+{
+  "version": "sim-1.0",
+  "recovery_method": "seasonal_profile",
+  "cohort_id": "COH-5000-7f0b57bf",
+  "windows": {
+    "internal": [
+      70,
+      89
+    ],
+    "external": [
+      83,
+      96
+    ]
+  },
+  "burn_in": 7,
+  "regime_a": {
+    "n_series": 120,
+    "incidence_levels": {
+      "LOW": 0.34285714285714286,
+      "MEDIUM": 0.42857142857142855,
+      "HIGH": 0.5285714285714286
+    },
+    "history_days": [
+      42,
+      88
+    ],
+    "NONE": {
+      "artificial_stockout_hours": 0.0,
+      "hidden_sales": 0.0,
+      "seed": 3100
+    },
+    "LOW": {
+      "artificial_stockout_hours": 17483.0,
+      "hidden_sales": 1068.070068359375,
+      "seed": 3101
+    },
+    "MEDIUM": {
+      "artificial_stockout_hours": 21788.0,
+      "hidden_sales": 1343.3599853515625,
+      "seed": 3102
+    },
+    "HIGH": {
+      "artificial_stockout_hours": 26829.0,
+      "hidden_sales": 1635.1800537109375,
+      "seed": 3103
+    }
+  },
+  "default_scenario": {
+    "cost_ratio": 1.0,
+    "shelf_life": 3,
+    "lead_time": 1
+  },
+  "label": "normalized, relative, counterfactual, scenario-based (not AED/USD)",
+  "lead_time_0": "equivalent to L=1 under end-of-day ordering with next-morning arrival (D-022); not simulated separately",
+  "runtime_seconds": 48.4,
+  "resource_usage": {
+    "peak_rss_gb": 0.584,
+    "peak_cpu_percent": 27.2
+  },
+  "generated_at_utc": "2026-09-30T22:22:44+00:00"
+}
