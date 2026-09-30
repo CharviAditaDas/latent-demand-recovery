@@ -34,6 +34,7 @@ from ldr.forecasting.models import (  # noqa: E402
     CR_QUANTILES,
     DISPLAY_QUANTILES,
     HORIZONS,
+    POLICY_HORIZONS,
     isotonic_rows,
     model_grid,
     pinball,
@@ -56,7 +57,7 @@ def qkey(q: float, h: int) -> str:
     return f"q{q:.4f}_h{h}"
 
 
-def fit_predict(signal, inp, grid, train_last_target: int, pred_origins, log) -> dict:
+def fit_predict(signal, inp, grid, train_last_target: int, pred_origins, log, save_prefix: str | None = None) -> dict:
     """Train each (q, h) model on origins with targets ≤ train_last_target; predict (N, 97) by origin."""
     N = signal.shape[0]
     preds = {}
@@ -68,6 +69,9 @@ def fit_predict(signal, inp, grid, train_last_target: int, pred_origins, log) ->
         arr[:, po] = model.predict(FF.build(signal, inp, po, h), num_threads=3).reshape(len(po), N).T
         preds[qkey(q, h)] = arr
         preds.setdefault("_hashes", {})[qkey(q, h)] = hashlib.sha256(model.model_to_string().encode()).hexdigest()[:16]
+        if save_prefix and h in POLICY_HORIZONS:  # needed to re-forecast Regime A censored histories
+            (work_dir() / "models").mkdir(parents=True, exist_ok=True)
+            model.save_model(str(work_dir() / "models" / f"{save_prefix}_{qkey(q, h)}.txt"))
         if (i + 1) % 10 == 0:
             log(f"  {i + 1}/{len(grid)} models")
             time.sleep(5)  # cool-down
@@ -160,7 +164,7 @@ def main() -> None:
             dev[p] = fit_predict(sig, inp, model_grid(dev=True), 55, VAL_ORIGINS, log)
             guard.check()
             log(f"[{p}] final models")
-            final[p] = fit_predict(sig, inp, model_grid(dev=False), 69, PRED_ORIGINS, log)
+            final[p] = fit_predict(sig, inp, model_grid(dev=False), 69, PRED_ORIGINS, log, save_prefix=f"final_{p}")
             report.setdefault("monotone_rows_corrected", {})[p] = monotone(final[p])
             guard.check()
             time.sleep(10)
