@@ -5,81 +5,83 @@
 | | |
 |---|---|
 | Project owner | Charvi Adita Das |
-| Institution | BITS Pilani, Dubai Campus — 3rd year, 1st semester Design Project |
+| Institution | BITS Pilani, Dubai Campus: 3rd year, 1st semester Design Project |
 | Supervisor | Prof. Suyash Shukla |
-| Dataset | FreshRetailNet-50K v1.0 (Dingdong-Inc), revision `01a4be637d72261d180f14a96c3c1aec8c0c1e1e`, CC BY 4.0 |
-| Repository status | **Private.** `main` is the only authoritative branch. |
+| Dataset | FreshRetailNet-50K v1.0 (Wang et al., arXiv:2505.16319; CC BY 4.0), revision `01a4be637d72261d180f14a96c3c1aec8c0c1e1e` |
+| Repository | private; `main` is the source of truth |
 
----
-
-## The question
-
-When a perishable SKU stocks out, recorded sales understate what customers wanted.
-Forecasts trained on those censored sales inherit the bias. Orders placed from those
-forecasts inherit it too. This project tests, end to end, whether **recovering latent
-demand** changes replenishment decisions and produces **measurable business value**
-under defined inventory and relative-cost conditions.
+> **Primary question.** Does latent-demand recovery from censored retail sales change replenishment
+> decisions and create measurable business value in perishable retail inventory?
 
 ```
-CENSORING  →  RECOVERY  →  FORECAST  →  DECISION  →  BUSINESS VALUE
-   RQ1          RQ2          RQ3          RQ4          RQ4 / RQ5
+FreshRetailNet-50K ─▶ population profiling ─▶ frozen cohort (automated, 5k–9k)
+   ─▶ demand recovery (seasonal profile · Tobit · GBM; controlled masking; ρ_DS; conformal)
+   ─▶ parallel raw vs recovered LightGBM 7-day quantile forecasts
+   ─▶ Newsvendor orders ─▶ FEFO perishable simulation (Regimes A and B)
+   ─▶ normalized business value (NTC, REV) ─▶ Neon PostgreSQL ─▶ Streamlit decision support
 ```
 
-A negative result is a valid result (see `docs/methodology.md` §Negative results).
+Results are in **[docs/results.md](docs/results.md)**: RQ1–RQ5, including negative and null findings.
+All economics are *normalized, relative, counterfactual and scenario-based* and never AED/USD.
+
+## Status
+
+| Phase | Output | Status |
+|---|---|---|
+| 0 Repository and infrastructure integrity | strict provenance, pinned deps, CI, methodology v2 | done |
+| 1 Dataset acquisition and verification | `artifacts/manifests/dataset_manifest.json` | done |
+| 2 Population profiling | `artifacts/reports/profiling/`, `docs/decision_evidence/` | done |
+| 3 Automated cohort | `artifacts/cohort/` (COH-5000-7f0b57bf) | done |
+| 4 Controlled demand recovery | `artifacts/recovery/`, checkpoints | done |
+| 5 Parallel forecasting | `artifacts/forecast/` | see CHANGELOG |
+| 6–8 Decisions, simulation, value | `artifacts/simulation/` | see CHANGELOG |
+| 9 Result packaging | `artifacts/app/` (serving tables) | see CHANGELOG |
+| 10 Neon | `db/migrations/`, `scripts/ingest_neon.py` | schema ready; connection pending owner authorization |
+| 11 Streamlit | `app/streamlit/` (10 pages) | runs locally; Cloud deploy needs owner sign-in |
+| 12 Power BI exports | `artifacts/powerbi/`, `docs/powerbi.md` | see CHANGELOG |
+
+## Reproduce
+
+```bash
+python -m venv .venv && .venv\Scripts\activate          # Python 3.11+ (CI: 3.11)
+pip install -r requirements-dev.txt && pip install -e .
+python scripts/download_dataset.py        # pinned HF revision -> dataset folder (SHA-256 verified)
+python scripts/verify_dataset.py          # manifest + registry record
+python scripts/profile_dataset.py         # Phase 2
+python scripts/build_cohort.py            # Phase 3 (seed 1000)
+python scripts/write_population_evidence.py
+python scripts/run_recovery.py            # Phase 4 (seeds 2000-2004, 3000)
+python scripts/run_forecasting.py         # Phase 5 (seeds 4000+)
+python scripts/run_simulation.py          # Phases 6-8 (seeds 3100+, 7000)
+python scripts/package_results.py         # Phase 9
+python scripts/export_powerbi.py          # Phase 12
+python scripts/write_results_report.py    # docs/results.md
+python scripts/ingest_neon.py             # Phase 10 (needs DATABASE_URL in .env)
+streamlit run app/streamlit/Home.py       # Phase 11
+```
+
+Laptop safety: every script caps native threads (`LDR_MAX_THREADS`, default 4; the runs used 3),
+uses a RAM guard, and processes data in chunks. The full pipeline peaks below 2 GB of RAM.
 
 ## Repository map
 
 | Path | Purpose |
 |---|---|
-| `docs/` | Frozen methodology, research questions, assumption register, protocols, policies |
-| `configs/` | YAML configuration for each pipeline stage (the only place parameters live) |
-| `src/ldr/` | Python package (`ldr` = latent demand recovery): data, cohort, recovery, forecasting, inventory, simulation, evaluation, economics, experiments, utils |
-| `scripts/` | Entry points: download, verify, profile, build cohort, run stages, export |
-| `tests/` | unit, integration, leakage, simulation, data_quality |
-| `artifacts/` | Compact committed outputs: manifests, reports, metrics, small model checkpoints |
-| `db/` | PostgreSQL / Neon schema and migrations (not yet connected) |
-| `app/streamlit/` | Decision-support application (not yet deployed) |
+| `docs/methodology.md` | Frozen methodology v2 (owner directive 2026-10-01) |
+| `docs/decision_log.md`, `docs/assumption_register.md` | Every decision and assumption, with status |
+| `docs/decision_evidence/` | Data-derived evidence (split, encoding, observability, tiers, completeness, category field, seeds) |
+| `docs/metrics/decoupling_score.md` | ρ_DS, verified against the paper and the official code |
+| `src/ldr/` | `data`, `cohort`, `recovery`, `forecasting`, `inventory`, `simulation`, `economics`, `evaluation`, `experiments`, `database`, `app` |
+| `scripts/` | Phase entry points (above) |
+| `tests/` | unit, leakage, simulation, integration, data_quality |
+| `artifacts/` | Compact committed outputs, registry, checkpoints, serving tables, Power BI exports |
+| `db/migrations/` | PostgreSQL schema for Neon |
+| `app/streamlit/` | Decision-support application |
 
-## Quick start
+## Provenance
+Every run appends to `artifacts/registry/experiments.jsonl` with the dataset revision and checksum,
+cohort id and hash, seeds, model, recovery, forecast and simulation versions, scenario, assumptions
+version and commit. A run is **clean** only if no code or config file is modified, untracked,
+deleted or ignored relative to that commit.
 
-```bash
-python -m venv .venv
-.venv\Scripts\activate            # Windows
-pip install -r requirements.txt
-pip install -e .
-
-# Download + verify the frozen dataset (≈115 MB; writes only to LDR_DATASET_DIR)
-python scripts/download_dataset.py
-python scripts/verify_dataset.py
-```
-
-The raw dataset is **never** committed. See `docs/reproducibility.md`.
-
-## Phase status
-
-| Phase | Scope | Status |
-|---|---|---|
-| 0 | Architecture, environment, methodology freeze | complete (open decisions in decision_log) |
-| 1 | Dataset acquisition, profiling, data quality, cohort | acquisition VERIFIED; profiling next |
-| 2 | Controlled masking + demand recovery | not started |
-| 3 | Raw vs recovered forecasting | not started |
-| 4 | Newsvendor + perishable simulation + economics | not started |
-| 5 | Decision-support application | not started |
-| 6 | Robustness, sensitivity, final validation | not started |
-
-Open methodological decisions are listed in `docs/decision_log.md`. They must be approved before the phases that depend on them.
-
-## Key documents
-
-- `docs/research_problem.md`, `docs/research_questions.md`: what is being asked
-- `docs/methodology.md`: the frozen research design
-- `docs/assumption_register.md`: every non-observed assumption, with its status
-- `docs/experiment_protocol.md`, `docs/experiment_registry.md`: how runs are defined and recorded
-- `docs/validation_rules.md`: the checks each phase must pass
-- `docs/computation_policy.md`: remote-first compute and laptop thermal safety
-- `docs/dataset_manifest_spec.md`: what the dataset manifest must contain
-
-## Citation of the dataset
-
-FreshRetailNet-50K: A Censored Demand Dataset with Stockout Interventions for
-Inventory-Aware Forecasting in Fresh Retail. Dingdong-Inc, 2025. CC BY 4.0.
+See [CITATION.md](CITATION.md) for citations.

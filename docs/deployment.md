@@ -1,18 +1,41 @@
-# Deployment (prepared, not yet connected)
+# Deployment: GitHub → Streamlit Community Cloud → Neon PostgreSQL (free tiers only)
 
-Neon and Streamlit Community Cloud are **not connected**. No credentials are required
-until the final integration stage (Phase 5).
+```
+Research engine (local/remote) → validated artifacts (artifacts/app/*.parquet, committed)
+      → Neon PostgreSQL (compact serving tables) → Streamlit Community Cloud (decision support)
+```
 
-## Neon (later)
-1. The owner creates a Neon project and database manually.
-2. Put the connection string in a local `.env` as `DATABASE_URL`, and never commit it.
-3. Run the migrations (`db/migrations`, added in Phase 5).
-4. Ingest the compact validated outputs from `artifacts/` (a script is added in Phase 5).
+The app never runs research computation. If `DATABASE_URL` is not set, it reads the committed
+serving tables, so it works even before Neon is connected.
 
-## Streamlit Community Cloud (later)
-1. The owner connects the private GitHub repo in Streamlit Cloud.
-2. The entry point is `app/streamlit/Home.py` (added in Phase 5).
-3. Add `DATABASE_URL` under **App → Settings → Secrets**. It is never added to the repo.
+## 1. Neon (free plan)
+1. Create **one** Neon project (free plan) with one database. Do not enable billing.
+2. Copy the pooled connection string from *Dashboard → Connect*.
+3. Local: put it in `.env` (git-ignored) as `DATABASE_URL=postgresql://…?sslmode=require`.
+4. Create the schema and load data:
+   ```bash
+   python scripts/ingest_neon.py            # applies db/migrations/*.sql, then COPY-loads artifacts/app/*.parquet
+   python scripts/ingest_neon.py --replace  # reload serving tables (user tables are never truncated)
+   ```
 
-## Power BI
-Consumes compact validated CSV/Parquet exports produced by `scripts/export_results.py` (Phase 5).
+Expected size is about 150 MB, well below the 0.5 GB free-plan limit. The raw hourly dataset is never loaded.
+
+## 2. Streamlit Community Cloud (free)
+1. Go to https://share.streamlit.io, sign in with GitHub, and authorize access to the private repo `CharviAditaDas/latent-demand-recovery`.
+2. **Create app**: repository `CharviAditaDas/latent-demand-recovery`, branch `main`, main file `app/streamlit/Home.py`. Under **Advanced settings**, choose Python **3.11**.
+3. **Secrets** (App → Settings → Secrets):
+   ```toml
+   DATABASE_URL = "postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require"
+   ```
+4. Deploy. Dependencies come from the root `requirements.txt` (application runtime only).
+
+## 3. Security
+- `.env`, `.streamlit/secrets.toml` and every credential pattern are git-ignored. Only `.env.example` and `.streamlit/secrets.toml.example` (placeholders) are committed.
+- The app writes only to `manager_decisions` and `decision_history` (the human-in-the-loop log).
+- CI (GitHub Actions) runs lint and unit tests only. It needs no secrets and runs no heavy jobs.
+
+## 4. Local run
+```bash
+pip install -r requirements-dev.txt && pip install -e .
+streamlit run app/streamlit/Home.py
+```
