@@ -31,6 +31,7 @@ apply_thread_limits()
 import psutil  # noqa: E402
 
 from ldr.data import profiling as P  # noqa: E402
+from ldr.data.splits import split_from_data  # noqa: E402
 from ldr.experiments.registry import ExperimentRecord, provenance, register  # noqa: E402
 from ldr.utils.config import load_config  # noqa: E402
 from ldr.utils.hashing import sha256_file  # noqa: E402
@@ -39,7 +40,7 @@ from ldr.utils.paths import MANIFEST_DIR, REPO_ROOT, REPORTS_DIR, dataset_dir  #
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--chunks", type=int, default=10)
+    ap.add_argument("--chunks", type=int, default=20)
     ap.add_argument("--sample-stores", type=int, default=0, help="dev smoke test on the first N stores")
     args = ap.parse_args()
 
@@ -73,9 +74,10 @@ def main() -> None:
 
     t0 = time.perf_counter()
     with ResourceGuard() as guard:
-        scal = {"train": P.scalar_quality(train), "eval": P.scalar_quality(eval_)}
+        split = split_from_data(train, eval_) if not args.sample_stores else None
+        scal = {"train": P.scalar_quality(train), "eval": P.scalar_quality(eval_, include_sales=False)}
         ids = P.id_consistency(train, eval_)
-        res = P.run_profile(train, eval_, n_chunks=args.chunks)
+        res = P.run_profile(train, eval_, n_chunks=args.chunks, guard=guard)
         guard.check()
     runtime = time.perf_counter() - t0
 
@@ -99,6 +101,7 @@ def main() -> None:
         "resource_usage": guard.summary(),
         "date0": res["date0"],
         "n_dates": res["n_dates"],
+        "split": split.as_dict() if split else None,
         "scalar_quality": scal,
         "id_consistency": ids,
         "hourly": P.accumulator_to_dict(res["acc"]),
@@ -113,14 +116,14 @@ def main() -> None:
     if not args.sample_stores:
         register(
             ExperimentRecord(
-                phase=1,
-                stage="diagnostic_profiling",
+                phase=2,
+                stage="population_profiling",
                 dataset_revision=manifest["revision"],
                 dataset_checksum="+".join(f["sha256"] for f in manifest["files"]),
                 seed=None,
                 config={"chunks": args.chunks, "tol": 1e-6, "module": "ldr.data.profiling"},
                 results_location=str(out_dir.relative_to(REPO_ROOT).as_posix()),
-                notes="Diagnostic profiling for decision-resolution gate (D-001..D-007, D-020). No modelling.",
+                notes="Population profiling (methodology v2 sec. 5). Diagnostic only; tier/cohort inputs use TRAIN days 0-55.",
                 provenance=prov,
             )
         )
