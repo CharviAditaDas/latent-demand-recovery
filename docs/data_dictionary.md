@@ -16,7 +16,7 @@ The **Verified** column is filled in by the Phase 1 audit (`artifacts/reports/da
 | sale_amount | float64 | Daily sales after global normalization | Raw daily signal; checked against Σ hours_sale | pending |
 | hours_sale | Sequence(float64), expected length 24 | Hourly normalized sales | Primary hourly signal | pending |
 | stock_hour6_22_cnt | int32 | Number of out-of-stock hours between 6:00 and 22:00 | Consistency check for hours_stock_status | pending |
-| hours_stock_status | Sequence(int32), expected length 24 | Hourly out-of-stock status | Censoring indicator (encoding: D-002 / A-017) | pending |
+| hours_stock_status | list<int64> in the file (card says Sequence(int32); A-019), length 24 | Hourly out-of-stock status | Censoring indicator (encoding: D-002 / A-017) | pending |
 | discount | float64 | Discount rate (1.0 = none; 0.9 = 10% off) | Feature (future use: D-012) | pending |
 | holiday_flag | int32 | Holiday indicator | Known-future calendar feature | pending |
 | activity_flag | int32 | Activity/promotion indicator | Feature (future use: D-012) | pending |

@@ -1,36 +1,37 @@
-# Assumption Register
+# Assumption Register (v2, 2026-10-01)
 
-Every non-observed assumption that can affect results is listed here.
-**Class:** A = data-derived fact · B = literature/methodology-supported · C = explicit simulation assumption · D = unresolved, needs approval.
-**Status:** `APPROVED (spec)` = fixed by the owner's frozen specification · `APPROVED (owner, date)` · `PROPOSED` · `PENDING-VERIFICATION` (class A awaiting data evidence) · `OPEN` (see `decision_log.md`).
+**Class:** A = data-derived fact · B = literature/methodology-supported · C = explicit simulation assumption · D = unresolved.
+**Status:**
+- `APPROVED (owner)`: set by the owner.
+- `VERIFIED`: a class-A fact established from data, with evidence.
+- `IMPL (flagged)`: an engineering choice, documented and open to review. See the decision log.
 
-No class-D or OPEN item may enter a final experiment.
+Every experiment record carries `assumptions_version`, a content hash of this file and the decision log.
 
-| ID | Cat. | Description | Reason | Evidence | Exact value / rule | Sensitivity analysis | Status | Approval / reference | Affected components |
+| ID | Class | Scope | Assumption | Reason | Evidence | Value / rule | Sensitivity test | Status | Ver. |
 |---|---|---|---|---|---|---|---|---|---|
-| A-001 | C | Replenishment lead time | The dataset has no order or delivery records | None in the data; this is a scenario | L = 1 day: order at end of day t, arrives at start of t+1 | Alternative lead times (values to fix in Phase 6, e.g. L ∈ {0, 2}) | APPROVED (spec) | Spec §20 | simulation, inventory, economics |
-| A-002 | C | Shelf life | Not observed at SKU level | None; this is a scenario | Scenarios of {1, 3, 5, 7} days, applied uniformly, not as SKU facts | Full grid is reported | APPROVED (spec) | Spec §21 | simulation, economics |
-| A-003 | C | Simulation burn-in | Removes initial-state bias | Standard simulation practice | 7 days fixed; not scored; not tuned on results | None (fixed by design) | APPROVED (spec) | Spec §19 | simulation |
-| A-004 | B/C | Relative-cost framework | The dataset has no prices or costs | Newsvendor theory | Cu/Co ∈ {0.25, 0.5, 1, 2, 4} gives CR ∈ {0.20, 0.3333, 0.50, 0.6667, 0.80} | Full grid is reported (RQ5) | APPROVED (spec) | Spec §16 | inventory, economics |
-| A-005 | B | Replenishment policy | Controlled, interpretable decision rule | Newsvendor literature | Order target = directly estimated LightGBM quantile at q = CR; no interpolation | Across the CR grid | APPROVED (spec) | Spec §15 | forecasting, inventory |
-| A-006 | C | Issuing and perishability | Perishable retail practice | Operations literature | FEFO; batch-level tracking; daily ageing; expired units become spoilage | Across the shelf-life grid | APPROVED (spec) | Spec §22 | simulation |
-| A-007 | B | Fully observable day | True demand is observable only when there is no stockout | Censoring logic | All 24 hours valid and no stockout hour | Observable share reported; see D-003 | APPROVED (spec) | Spec §4 | masking, forecast scoring, Regime A/B |
-| A-008 | B | Economic objective | No defensible currency parameters | Relative-cost evaluation | NTC = (Cu·ΣLost + Co·ΣSpoil)/ΣD_eval; REV = −NTC; no currency claims | Across Cu/Co | APPROVED (spec) | Spec §24 | economics, app |
-| A-009 | B | Recovery uncertainty | Calibrated, distribution-free intervals | Conformal prediction literature | 90% intervals calibrated on validation masking only; RU terciles give HIGH/MEDIUM/LOW; thresholds learned | Coverage and width by tier/intensity | APPROVED (spec); variant and ε OPEN (D-011) | Spec §12 | recovery confidence, app |
-| A-010 | B | Masking replication | Captures sampling variability of synthetic episodes | Experimental design | 5 replications, Seed_r = Seed_0 + r | Spread across replications reported | APPROVED (spec); Seed_0 OPEN (D-005) | Spec §10 | masking, recovery |
-| A-011 | B | Cohort scale | Balances compute load against statistical stability | Design choice | 5,000–9,000 series; size fixed by predefined sensitivity criteria | Candidates {5k, 7k, 9k} | APPROVED (spec); criteria OPEN (D-006) | Spec §7 | cohort, all downstream |
-| A-012 | B | Forecast task | Matches the daily replenishment cadence | Design choice | 7 daily horizons T+1…T+7; one LightGBM model per demand signal | By horizon | APPROVED (spec) | Spec §13 | forecasting |
-| A-013 | A + rule | No future weather in forecasting | The dataset holds realized weather, not forecasts | Dataset card: `precpt`, `avg_temperature`, etc. are daily realized values | Weather for target days after origin T is excluded from forecast features. Historical (≤ T) weather is allowed. | None | PROPOSED (direct consequence of spec §6) | Spec §6 | forecasting, leakage tests |
-| A-014 | A/B | Units | Sales are globally normalized by an undisclosed coefficient | Dataset card | All quantities stay in normalized units. NTC and ΔNTC % are ratios, so they are unit-free. | None | PROPOSED | Dataset card | simulation, economics, app |
-| A-015 | B | Regime B evaluation demand | True demand is unobservable during natural stockouts | Censoring logic | D_eval = observed if fully observable, else frozen out-of-sample recovered demand; never called ground truth | Regime A as the controlled reference | APPROVED (spec) | Spec §18 | simulation, economics |
-| A-016 | A | Hour indexing | Needed for the stockout-hour and stock_hour6_22_cnt consistency check | To be verified in the Phase 1 audit | Array index h ∈ 0…23 corresponds to clock hour h:00–h:59 | None | PENDING-VERIFICATION | Phase 1 audit | data quality, masking |
-| A-017 | A | Stock-status encoding | The dataset card says only "hourly out-of-stock status" | To be verified against `stock_hour6_22_cnt` | Expected: 1 = out of stock, 0 = in stock | None | PENDING-VERIFICATION (see D-002) | Phase 1 audit | everything downstream |
-| A-019 | A | Physical type of `hours_stock_status` | The dataset card and the Parquet file disagree | `scripts/verify_dataset.py` 2026-09-26: Arrow type `list<int64>` in train and eval; card says `Sequence(int32)` | The expected schema uses `list<int64>`. This is only the storage width, with no methodological effect. The value domain is checked in the Phase 1 audit. | None | APPROVED (data-derived; documented discrepancy) | `artifacts/manifests/dataset_manifest.json` | data loading |
-| A-020 | A | Split coverage | Needed for D-001 | Manifest: train is 2024-03-28 to 2024-06-25 (90 dates); eval is 2024-06-26 to 2024-07-02 (7 dates); 50,000 series in each; 0 duplicate keys | 97 contiguous calendar dates in total, with eval immediately after train | None | APPROVED (data-derived) | Manifest | temporal split (D-001) |
-| A-018 | — | Remote compute environment | Protects the laptop and keeps runs reproducible | Owner choice | Heavy jobs run in Claude Code cloud sessions, which clone the repo and download the pinned revision | None | APPROVED (owner, 2026-09-26) | Session 1 | computation policy |
-
-## Change log
-
-| Date | Change |
-|---|---|
-| 2026-09-26 | Register created (Phase 0). |
+| A-001 | C | simulation | Replenishment lead time | No order data exists | none (scenario) | L = 1: order at end of t, arrives start of t+1 | L = 2; L = 0 is equivalent to L = 1 (D-022) | APPROVED (owner) | 2 |
+| A-002 | C | simulation | Shelf life | Not observed | none (scenario) | S ∈ {1, 3, 5, 7}; a batch received on t is sellable on t…t+S−1 | full grid | APPROVED (owner) | 2 |
+| A-003 | C | simulation | Burn-in | Removes initial-state bias | standard practice | 7 days; unscored | none | APPROVED (owner) | 1 |
+| A-004 | B/C | economics | Relative costs | No prices or costs | Newsvendor theory | Co = 1, Cu ∈ {0.25, 0.5, 1, 2, 4} | full grid | APPROVED (owner) | 2 |
+| A-005 | B | decision | Policy | Interpretable control | Newsvendor | order-up-to at the direct CR quantile (D-017, D-021) | CR grid | APPROVED (owner) / IMPL | 2 |
+| A-006 | C | simulation | Issuing | Perishables | operations practice | FEFO with batch ledger | shelf-life grid | APPROVED (owner) | 1 |
+| A-007 | B | all | Observable day | True demand is observed only without stockout | source definition | no stockout in 06:00–21:59, valid arrays | 24-hour variant reported | APPROVED (owner) | 2 |
+| A-008 | B | economics | Objective | Normalized data | relative-cost evaluation | NTC = Cu·Lost + Co·Spoil; REV = (NTC_raw − NTC_rec)/max(abs(NTC_raw), 1e-6) | Cu/Co grid | APPROVED (owner) | 2 |
+| A-009 | B | recovery | Uncertainty | Calibrated intervals | conformal prediction | 90% normalized split conformal on validation masking; RU terciles | coverage on the test masking | APPROVED (owner) / IMPL D-011 | 2 |
+| A-010 | B | masking | Replication | Sampling variability | design | 5 replications, seeds 2000–2004; test 3000 | spread across replications | APPROVED (owner) | 2 |
+| A-011 | B | cohort | Scale | Compute vs stability | design | 5k/7k/9k; smallest meeting criteria | all three evaluated | APPROVED (owner) | 2 |
+| A-012 | B | forecast | Task | Daily replenishment | design | 7 direct horizons; LightGBM quantiles | by horizon | APPROVED (owner) | 2 |
+| A-013 | A+rule | forecast | No weather in forecasting | Realized weather only; no forecasts exist | dataset card | weather excluded from forecast features | none | APPROVED (owner) | 2 |
+| A-014 | A/B | all | Units | Globally normalized sales | dataset card | normalized units throughout; no currency | none | APPROVED (owner) | 1 |
+| A-015 | B | simulation | Regime B demand | Natural-stockout demand is unobservable | censoring logic | observed if observable, else frozen recovered; not ground truth | Regime A | APPROVED (owner) | 1 |
+| A-016 | A | data | Hour index | Needed for window logic | profiling | index h ↔ clock hour h:00–h:59 | none | VERIFIED; see D-002 evidence | 2 |
+| A-017 | A | data | Stock-status encoding | The card is silent | profiling | see `decision_evidence/D-002_stock_status.md` | none | VERIFIED | 2 |
+| A-018 | — | compute | Execution location | No authorized remote environment | owner directive | local, guarded (≤ 3 threads, chunked, RAM-capped); remote preferred when available | none | APPROVED (owner) | 2 |
+| A-019 | A | data | `hours_stock_status` storage type | The card (int32) disagrees with the file (int64) | manifest | list<int64>; storage width only | none | VERIFIED | 1 |
+| A-020 | A | data | Split coverage | Split derivation | manifest | train 2024-03-28 to 2024-06-25 (90 days); eval 2024-06-26 to 2024-07-02 (7 days); contiguous | none | VERIFIED | 1 |
+| A-021 | C | recovery | Recovery information set | Recovery is retrospective | design | day t may use same-day in-stock hours and realized weather; parameters come from TRAIN only | none | IMPL (flagged) | 1 |
+| A-022 | C | recovery | Overnight hours | Source recovers 06:00–21:59 only | source code | overnight sales are not recovered | none | IMPL (flagged) D-023 | 1 |
+| A-023 | C | simulation | Open-loop evaluation | A closed loop would need hourly re-simulation | design | forecasts use dataset history, not simulated sales | limitation L-3 | IMPL (flagged) | 1 |
+| A-024 | C | Regime A | Artificial constraint | The owner requires calibrated censoring scenarios | episode library | stockout-day incidence at p25/p50/p75; empirical durations and timing | NONE/LOW/MEDIUM/HIGH | APPROVED (owner) / IMPL D-026 | 1 |
+| A-025 | B | recovery | Recovery in-sample on TRAIN days | Pipeline B needs a recovered history for training | design | recovery parameters use TRAIN; applied to all days; no validation/test information enters them | none | IMPL (flagged) | 1 |

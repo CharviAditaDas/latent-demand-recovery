@@ -1,38 +1,28 @@
-# Research Questions (FROZEN)
-
-These questions are frozen. Changes require explicit approval from the project owner
-and must be recorded in `docs/decision_log.md`.
+# Research Questions (FROZEN, owner directive 2026-10-01)
 
 ## Primary research question
 
-> Does recovering latent demand from stockout-censored sales change replenishment
-> decisions and create measurable business value under defined inventory and
-> relative-cost conditions?
+> Does latent-demand recovery from censored retail sales change replenishment decisions and create
+> measurable business value in perishable retail inventory?
 
 ## Secondary research questions
 
-| ID | Question | Evidence stage | Primary metrics |
+| ID | Question | Evidence stage | Primary evidence |
 |---|---|---|---|
-| RQ1 | How much does stockout censoring distort observed demand, and under what store-SKU conditions is the distortion greatest? | Censoring | Stockout incidence/duration; censoring exposure; observed-vs-recovered gap by segment |
-| RQ2 | Can interpretable demand-recovery methods effectively reconstruct latent demand under controlled masking, and how does recovery performance vary across store-SKU segments? | Recovery | WAPE, WPE (bias), decoupling score ρ_DS; secondary MAE; conformal coverage |
-| RQ3 | Does replacing raw censored demand with recovered demand improve seven-day forecasting accuracy and reduce systematic forecast bias under an otherwise identical forecasting protocol? | Forecast | WAPE, WPE; secondary MAE; by horizon / volume tier / stockout intensity |
-| RQ4 | When forecasts are converted into replenishment orders, does recovered demand change inventory outcomes in terms of lost sales, fill rate, spoilage and relative economic value? | Decision → Value | NTC, ΔNTC %, lost-sales rate, fill rate, spoilage rate, inventory exposure, order divergence |
-| RQ5 | How does the operational value of demand recovery vary across product-volume tiers and relative underage-to-overage cost conditions? | Value heterogeneity | ΔNTC % by volume tier × Cu/Co |
+| RQ1 | How much demand information is distorted by stockouts? | Censoring | Stockout incidence, duration and timing; DVS; observed-vs-recovered gap |
+| RQ2 | Can latent demand be recovered under realistic censoring? | Recovery | Masked WAPE, WPE and MAE (hourly and daily); ρ_DS on natural stockouts; conformal coverage |
+| RQ3 | Does recovered demand improve 7-day forecasting? | Forecast | WAPE, WPE and MAE, raw vs recovered, on identical observable targets |
+| RQ4 | Do improved forecasts actually change inventory decisions and operational outcomes? | Decision → Value | Order divergence; lost sales, spoilage, fill rate, exposure, NTC and REV |
+| RQ5 | Under what stockout, volume, category, cost-ratio, shelf-life and uncertainty conditions does recovery matter most? | Heterogeneity | REV by tier, category, Cu/Co, S, L, censoring intensity and Recovery Confidence |
 
 ## Evidence chain
 
 ```
-RQ1  Censoring exists; magnitude and conditions quantified
-  ↓
-RQ2  Recovery can / cannot reconstruct known hidden demand under controlled masking
-  ↓
-RQ3  Recovery does / does not improve 7-day forecasting under identical conditions
-  ↓
-RQ4  Forecast differences do / do not change orders and inventory outcomes
-  ↓
-RQ5  Operational value does / does not vary across volume tiers and Cu/Co
+Observed censored sales → Latent-demand recovery → Demand forecast → Replenishment decision
+→ Perishable inventory simulation → Lost sales / spoilage / fill rate / exposure → Normalized business value
 ```
 
-Statistical improvement (RQ2, RQ3) and operational improvement (RQ4, RQ5) are evaluated
-**separately**. The project must not conclude "forecast accuracy improved, therefore
-business value improved."
+"Better" is never "lower WAPE" alone. Operationally, better means a favourable trade-off
+between lost sales, spoilage, fill rate, inventory exposure and normalized cost, under a stated
+cost ratio, lead time, shelf life and scenario. Statistical and operational improvement are
+reported separately, and negative results are reported with equal prominence.

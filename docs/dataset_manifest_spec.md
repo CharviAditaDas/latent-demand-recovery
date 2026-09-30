@@ -13,8 +13,8 @@ File: `artifacts/manifests/dataset_manifest.json` (committed). It is generated b
   "revision": "01a4be637d72261d180f14a96c3c1aec8c0c1e1e",
   "license": "cc-by-4.0",
   "source_url": "https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K",
-  "retrieved_at_utc": "<ISO-8601>",
-  "retrieved_by": "<script + code commit>",
+  "verified_at_utc": "<ISO-8601>",
+  "verified_by": "<script @ code commit>",
   "files": [
     {
       "split": "train",
