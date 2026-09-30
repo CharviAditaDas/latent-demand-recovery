@@ -89,13 +89,13 @@ class TobitRecovery:
         dls[e] = r[e] ** 2 - 1
         lc = kind == 1  # z <= 0
         a = -mu[lc] / s
-        lam = np.exp(-0.5 * a**2 - 0.5 * np.log(2 * np.pi) - special.log_ndtr(a))
+        lam = np.exp(np.minimum(-0.5 * a**2 - 0.5 * np.log(2 * np.pi) - special.log_ndtr(a), 700.0))  # Mills ratio
         ll[lc] = special.log_ndtr(a)
         dmu[lc] = -lam / s
         dls[lc] = -lam * a
         rc = kind == 2  # z >= c
         a = (mu[rc] - z[rc]) / s
-        lam = np.exp(-0.5 * a**2 - 0.5 * np.log(2 * np.pi) - special.log_ndtr(a))
+        lam = np.exp(np.minimum(-0.5 * a**2 - 0.5 * np.log(2 * np.pi) - special.log_ndtr(a), 700.0))  # Mills ratio
         ll[rc] = special.log_ndtr(a)
         dmu[rc] = lam / s
         dls[rc] = -lam * a
@@ -104,7 +104,11 @@ class TobitRecovery:
         return -ll.sum() / n, grad
 
     def fit(self, cube, prof, y, so):
-        sel = _subsample(_train_select(so, instock_only=False), self.max_rows, SEEDS["tobit_subsample"])
+        # A stockout hour with zero sales says only "demand >= 0", which is always true: it carries
+        # no likelihood information and is excluded. Stockout hours with positive (partial-hour) sales
+        # are right-censored at log1p(sales). (Bug fix 2026-10-01: v1 treated them as z >= 0.)
+        informative = _train_select(so, instock_only=False) & ~(so & (y <= 0))
+        sel = _subsample(informative, self.max_rows, SEEDS["tobit_subsample"])
         X = self._design(F.matrix(cube, prof, y, so, sel), fit=True)
         yy = y[sel].astype(np.float64)
         s = so[sel]

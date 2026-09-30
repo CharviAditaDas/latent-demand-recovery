@@ -15,3 +15,9 @@ Chronological, concise. Newest entries at the bottom.
 - Schema discrepancy with the card: `hours_stock_status` is `list<int64>`, not int32. Recorded as A-019 (storage width only).
 - D-001 is confirmed by data (A-020): eval is exactly 7 days, immediately after train.
 - **Next:** Phase 1 profiling and data-quality audit (remote), after the owner rules on the decisions needed for Phase 1.
+
+## 2026-10-01: Session 2 (build)
+- Phase 0: repository integrity fixed (`src/ldr/data/` tracked; strict provenance check), dependencies pinned, CI added, methodology v2 recorded.
+- Phase 1–3: dataset re-verified (clean provenance); population profiled (24 s); cohort COH-5000-7f0b57bf selected automatically (all sizes pass; smallest = 5,000).
+- Phase 4, run 1 (commit 08910da, EXP-4 record in the registry) is **SUPERSEDED**. It had a Tobit likelihood bug: stockout hours with zero sales were treated as right-censored at 0, i.e. informative. They carry no information and are now excluded. The GBM and seasonal methods are unchanged.
+- Diagnostic (validation data only): GBM recovery is unbiased on out-of-time in-stock hours (WPE +0.2%) but over-predicts on masked hours. The model learns the natural MNAR coupling "fewer in-stock hours ⇒ higher demand", which controlled masking (demand-independent) does not reproduce. This is a substantive finding, and no post-hoc feature change was made.

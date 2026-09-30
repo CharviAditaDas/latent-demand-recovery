@@ -1,0 +1,15 @@
+{
+  "selected_method": "seasonal_profile",
+  "rule": "lowest validation daily WAPE on masked days (pooled over 5 replications); tie-break |WPE|",
+  "ranking": [
+    "seasonal_profile",
+    "gbm",
+    "tobit"
+  ],
+  "frozen_at_utc": "2026-09-30T21:59:33+00:00",
+  "validation_daily_wape": {
+    "seasonal_profile": 0.1963967814528087,
+    "tobit": 1.1699254551992329,
+    "gbm": 0.5614332052063731
+  }
+}

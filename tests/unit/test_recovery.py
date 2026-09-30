@@ -128,3 +128,16 @@ def test_conformal_coverage_on_exchangeable_data():
     assert (lo >= obs[2000:] - 1e-12).all()
     labels = c.confidence(np.array([0.0, 1e9]))
     assert labels.tolist() == ["HIGH", "LOW"]
+
+
+def test_tobit_ignores_uninformative_zero_sale_stockout_hours():
+    cube = synthetic_cube(n=40)
+    prof = F.fit_profiles(cube)
+    y, so = F.window(cube)
+    t = TobitRecovery().fit(cube, prof, y, so)
+    # synthetic stockout hours have zero sales -> no right-censored rows should enter the likelihood
+    assert t.fit_info_["share_right_censored"] == 0.0
+    lib = EpisodeLibrary.build(cube, min_episodes=5)
+    mask = lib.generate(~so.any(2), np.arange(56, 70), 2000)
+    r = masked_evaluation(t, cube, prof, y, so, mask)
+    assert abs(wpe(r["day_true"], r["day_pred"])) < 0.25
