@@ -1,0 +1,166 @@
+{
+  "checked_at_utc": "2026-10-01T11:21:31+00:00",
+  "target": "ep-delicate-forest-b5ukwuo1-pooler.c-7.us-east-2.aws.neon.tech",
+  "server_version": "PostgreSQL 18.6 (6569466) on aarch64-unknown-linux-gnu",
+  "role": "ldr_app",
+  "database": "ldr",
+  "migrations": [
+    "001_init",
+    "002_app_role"
+  ],
+  "missing_tables": [],
+  "constraints": {
+    "f": 17,
+    "c": 17,
+    "u": 1,
+    "p": 25,
+    "n": 124
+  },
+  "invalid_constraints": [],
+  "indexes": 33,
+  "row_counts": {
+    "stores": 867,
+    "skus": 542,
+    "store_skus": 5000,
+    "cohorts": 1,
+    "cohort_members": 5000,
+    "cohort_representativeness": 56,
+    "experiment_runs": 8,
+    "model_versions": 89,
+    "recovery_runs": 12,
+    "recovery_results": 485000,
+    "forecast_runs": 84,
+    "forecast_results": 70000,
+    "scenarios": 240,
+    "simulation_runs": 480,
+    "scenario_value": 240,
+    "segment_results": 3320,
+    "simulation_results": 209600,
+    "decision_recommendations": 100000,
+    "whatif_inputs": 70000,
+    "portfolio_indicators": 5000,
+    "app_metadata": 9
+  },
+  "row_count_mismatches": {},
+  "numeric_parity": {
+    "recovery_results.observed_sales": {
+      "db_sum": 483817.2663020268,
+      "artifact_sum": 483817.28125,
+      "db_non_null": 485000,
+      "artifact_non_null": 485000,
+      "ok": true
+    },
+    "recovery_results.recovered_seasonal": {
+      "db_sum": 576208.4038305002,
+      "artifact_sum": 576208.3125,
+      "db_non_null": 485000,
+      "artifact_non_null": 485000,
+      "ok": true
+    },
+    "recovery_results.recovered_gbm": {
+      "db_sum": 653952.698008344,
+      "artifact_sum": 653952.75,
+      "db_non_null": 485000,
+      "artifact_non_null": 485000,
+      "ok": true
+    },
+    "simulation_runs.ntc": {
+      "db_sum": 3069745.1835250854,
+      "artifact_sum": 3069745.1776532046,
+      "db_non_null": 480,
+      "artifact_non_null": 480,
+      "ok": true
+    },
+    "simulation_runs.fill_rate": {
+      "db_sum": 358.3466654717922,
+      "artifact_sum": 358.34666539378185,
+      "db_non_null": 480,
+      "artifact_non_null": 480,
+      "ok": true
+    },
+    "scenario_value.rev": {
+      "db_sum": 63.649176275357604,
+      "artifact_sum": 63.64917643415761,
+      "db_non_null": 240,
+      "artifact_non_null": 240,
+      "ok": true
+    },
+    "simulation_results.ntc_raw": {
+      "db_sum": 815836.3229898419,
+      "artifact_sum": 815836.3232764861,
+      "db_non_null": 209600,
+      "artifact_non_null": 209600,
+      "ok": true
+    },
+    "simulation_results.ntc_recovered": {
+      "db_sum": 606684.0669619292,
+      "artifact_sum": 606684.0669898528,
+      "db_non_null": 209600,
+      "artifact_non_null": 209600,
+      "ok": true
+    },
+    "forecast_results.raw_q50": {
+      "db_sum": 73921.30807402288,
+      "artifact_sum": 73921.3046875,
+      "db_non_null": 70000,
+      "artifact_non_null": 70000,
+      "ok": true
+    },
+    "forecast_results.recovered_q50": {
+      "db_sum": 83992.59539070819,
+      "artifact_sum": 83992.6015625,
+      "db_non_null": 70000,
+      "artifact_non_null": 70000,
+      "ok": true
+    },
+    "decision_recommendations.recommended_order_recovered": {
+      "db_sum": 102168.03252518177,
+      "artifact_sum": 102168.03252345324,
+      "db_non_null": 100000,
+      "artifact_non_null": 100000,
+      "ok": true
+    },
+    "whatif_inputs.demand_eval": {
+      "db_sum": 93636.65867411834,
+      "artifact_sum": 93636.65867411834,
+      "db_non_null": 70000,
+      "artifact_non_null": 70000,
+      "ok": true
+    },
+    "store_skus.dvs": {
+      "db_sum": 401059.30569696426,
+      "artifact_sum": 401059.3055555556,
+      "db_non_null": 5000,
+      "artifact_non_null": 5000,
+      "ok": true
+    },
+    "portfolio_indicators.default_rev": {
+      "db_sum": -348885.3252432788,
+      "artifact_sum": -348885.3228932915,
+      "db_non_null": 5000,
+      "artifact_non_null": 5000,
+      "ok": true
+    }
+  },
+  "checks": {
+    "connect_as_app_role": true,
+    "migrations_applied": true,
+    "required_tables_exist": true,
+    "constraints_valid": true,
+    "indexes_present": true,
+    "row_counts_match_artifacts": true,
+    "no_raw_dataset_scale_tables": true,
+    "cohort_matches": true,
+    "experiment_ids_match": true,
+    "model_versions_match": true,
+    "scenarios_match": true,
+    "numeric_parity": true,
+    "no_unexpected_nulls": true,
+    "na_semantics_preserved": true,
+    "deny_update_serving": true,
+    "deny_create_table": true,
+    "deny_truncate": true,
+    "app_can_write_hitl_tables": true
+  },
+  "passed": true
+}

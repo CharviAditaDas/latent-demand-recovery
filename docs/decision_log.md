@@ -42,3 +42,5 @@ execution directive (2026-10-01) then resolved most of them, as recorded below.
 | D-027 | DRI/SOM thresholds | Rules in methodology §15 | APPROVED (owner) for the rule structure; IMPL (flagged) for the thresholds |
 | D-028 | Perfect-information benchmark | None is implemented | APPROVED (owner, 2026-10-01) |
 | D-029 | Lead-time sensitivity | L ∈ {0, 2} alongside the primary L = 1 | APPROVED (owner, 2026-10-01) |
+| D-030 | Database security | Two roles: the owner for migrations/ingestion; `ldr_app` created by SQL (not neon_superuser) with read-only serving access plus HITL writes. Its password is generated locally and never committed. | IMPL (flagged); owner authorized the Neon setup 2026-10-01 |
+| D-031 | Registry supersession | The append-only registry is never edited. Superseded runs are listed in `artifacts/registry/supersessions.json` and applied at packaging. Legacy v1 records are reported `clean = false`. | IMPL (flagged) |

@@ -36,7 +36,7 @@ All economics are *normalized, relative, counterfactual and scenario-based* and 
 | 5 Parallel forecasting | `artifacts/forecast/` | see CHANGELOG |
 | 6–8 Decisions, simulation, value | `artifacts/simulation/` | see CHANGELOG |
 | 9 Result packaging | `artifacts/app/` (serving tables) | see CHANGELOG |
-| 10 Neon | `db/migrations/`, `scripts/ingest_neon.py` | schema ready; connection pending owner authorization |
+| 10 Neon | project `latent-demand-recovery` (free); `db/migrations/`, ingestion, validation | done: 18/18 checks, 13/13 live tests |
 | 11 Streamlit | `app/streamlit/` (10 pages) | runs locally; Cloud deploy needs owner sign-in |
 | 12 Power BI exports | `artifacts/powerbi/`, `docs/powerbi.md` | see CHANGELOG |
 

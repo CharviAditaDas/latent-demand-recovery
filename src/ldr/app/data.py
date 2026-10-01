@@ -24,6 +24,10 @@ SMALL_TABLES = (
 
 
 class Repository:
+    # Serving tables are static between ingestions, so small tables are cached per process.
+    # HITL tables (manager_decisions) are never cached.
+    _table_cache: dict = {}
+
     def __init__(self, url: str | None = None):
         self.url = url if url is not None else database_url()
         self.backend = "neon" if self.url else "artifacts"
@@ -41,7 +45,10 @@ class Repository:
         if name not in SMALL_TABLES:
             raise ValueError(f"{name} is a large table; use a filtered accessor")
         if self.backend == "neon":
-            return self._sql(f"SELECT * FROM {name}")
+            key = (self.url, name)
+            if key not in Repository._table_cache:
+                Repository._table_cache[key] = self._sql(f"SELECT * FROM {name}")
+            return Repository._table_cache[key].copy()
         return pd.read_parquet(APP / f"{name}.parquet")
 
     def _series_rows(self, name: str, store_id: int, product_id: int, extra: str = "") -> pd.DataFrame:

@@ -5,6 +5,11 @@ Order of precedence:
 2. ``st.secrets["DATABASE_URL"]`` on Streamlit Community Cloud.
 
 Nothing is ever hard-coded.
+
+Two credentials (least privilege):
+- ``DATABASE_URL``: the application role ``ldr_app``. It can read the serving tables and can
+  only insert/update the human-in-the-loop tables.
+- ``DATABASE_ADMIN_URL``: the owner role, used only by migrations and ingestion (local).
 """
 
 from __future__ import annotations
@@ -12,6 +17,12 @@ from __future__ import annotations
 import os
 
 from ldr.utils.paths import _load_dotenv
+
+
+def admin_database_url() -> str | None:
+    """Owner credentials for migrations and ingestion. Falls back to DATABASE_URL."""
+    _load_dotenv()
+    return os.environ.get("DATABASE_ADMIN_URL") or database_url()
 
 
 def database_url() -> str | None:

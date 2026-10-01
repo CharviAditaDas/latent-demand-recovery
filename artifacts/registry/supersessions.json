@@ -1,0 +1,7 @@
+{
+  "EXP-4-20260930T220041-2b3ff4c5": {
+    "superseded_by": "EXP-4-20260930T220653-2b3ff4c5",
+    "reason": "Tobit likelihood bug: zero-sale stockout hours treated as informative right-censoring (fixed in be60253). Not used for any result.",
+    "date": "2026-10-01"
+  }
+}

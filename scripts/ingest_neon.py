@@ -2,14 +2,14 @@
 
 Usage:  python scripts/ingest_neon.py [--replace]
 
-Requires DATABASE_URL in the environment or a git-ignored .env. The URL is never printed in full.
+Requires DATABASE_ADMIN_URL (owner role) in the environment or a git-ignored .env. The URL is never printed in full.
 """
 
 from __future__ import annotations
 
 import argparse
 
-from ldr.database.connection import database_url, redact
+from ldr.database.connection import admin_database_url, redact
 from ldr.database.ingest import ingest, table_sizes
 from ldr.database.migrate import migrate
 
@@ -18,9 +18,9 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--replace", action="store_true", help="truncate serving tables (never user tables) before loading")
     args = ap.parse_args()
-    url = database_url()
+    url = admin_database_url()
     if not url:
-        raise SystemExit("DATABASE_URL not set (put it in .env; never commit it).")
+        raise SystemExit("DATABASE_ADMIN_URL (or DATABASE_URL) not set (put it in .env; never commit it).")
     print("target:", redact(url))
     print("migrations applied:", migrate(url) or "none (up to date)")
     counts = ingest(url, replace=args.replace)

@@ -63,6 +63,16 @@ def main() -> None:
 
     # ---- provenance
     reg = load_registry()
+    sup_path = ARTIFACTS_DIR / "registry" / "supersessions.json"
+    sup = json.loads(sup_path.read_text(encoding="utf-8")) if sup_path.exists() else {}
+    for r in reg:  # append-only registry: supersession is applied at packaging time, never by editing records
+        if r["experiment_id"] in sup:
+            r["status"] = "superseded"
+            r["notes"] = (r.get("notes") or "") + f" [SUPERSEDED by {sup[r['experiment_id']]['superseded_by']}: {sup[r['experiment_id']]['reason']}]"
+    for r in reg:  # legacy (pre-v2) records lack strict provenance: never report them as clean
+        if "clean" not in r:
+            r["clean"] = False
+            r["notes"] = (r.get("notes") or "") + " [legacy v1 record: strict provenance not evaluated; code was untracked at the time]"
     cols = ["experiment_id", "phase", "stage", "status", "dataset_revision", "dataset_checksum", "cohort_id", "cohort_hash", "seed",
             "recovery_model", "recovery_version", "forecast_model", "forecast_version", "masking_version", "simulation_version",
             "scenario_id", "assumptions_version", "config_hash", "code_commit", "clean", "execution_env", "run_timestamp",
