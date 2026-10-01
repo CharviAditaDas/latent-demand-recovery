@@ -46,11 +46,11 @@ st.caption("Evidence flags (no composite score): stockout exposure (tier Medium/
            "material forecast divergence, material order change, and material outcome change (|ΔNTC| >= 10%) in the default scenario.")
 agg = f.groupby(["city_id", "first_category_id"]).agg(series=("store_id", "size"), opportunities=("opportunity_flags", lambda s: int((s > 0).sum()))).reset_index()
 st.plotly_chart(px.density_heatmap(agg, x="first_category_id", y="city_id", z="opportunities", histfunc="sum", height=420,
-                                   title="Store-SKUs with at least one opportunity flag, by city and category"), use_container_width=True)
+                                   title="Store-SKUs with at least one opportunity flag, by city and category"), width="stretch")
 flag_cols = ["flag_stockout_exposure", "flag_recovered_gt_observed", "flag_material_divergence", "flag_order_change", "flag_outcome_change"]
 show = ["store_id", "product_id", "city_id", "first_category_id", "volume_tier", "stockout_tier", "dvs", "recovery_confidence",
         *flag_cols, "opportunity_flags", "dri_level", "dri_drivers", "rel_divergence_h1", "order_change_rel", "default_rev"]
-st.dataframe(f.sort_values(["opportunity_flags", "dri_level"], ascending=[False, True])[show].round(3), hide_index=True, use_container_width=True)
+st.dataframe(f.sort_values(["opportunity_flags", "dri_level"], ascending=[False, True])[show].round(3), hide_index=True, width="stretch")
 st.download_button("Download filtered portfolio (CSV)", f[show].to_csv(index=False), "portfolio.csv", "text/csv")
 insight(
     st,

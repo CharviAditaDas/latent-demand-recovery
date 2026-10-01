@@ -26,7 +26,7 @@ sid = f"B-{window}-NONE-R{ratio}-S{shelf}-L{lead}"
 r = runs[runs.scenario_id == sid].set_index("pipeline")
 st.subheader(f"Portfolio outcome: {sid}")
 cols = ["lost", "spoilage", "fill_rate", "lost_sales_rate", "spoilage_rate", "inventory_exposure", "ntc"]
-st.dataframe(r[cols].T.rename(columns={"raw": "raw-sales policy", "recovered": "recovered-demand policy"}).round(4), use_container_width=True)
+st.dataframe(r[cols].T.rename(columns={"raw": "raw-sales policy", "recovered": "recovered-demand policy"}).round(4), width="stretch")
 st.caption("Pooled over the cohort on scored days (after the 7-day burn-in). The same demand trajectory, window, shelf life, lead time, "
            "cost ratio and zero initial state apply to both policies. " + ECON_LABEL)
 
@@ -39,7 +39,7 @@ for p in ("raw", "recovered"):
     tr.append(t)
 tr = pd.concat(tr)
 st.plotly_chart(px.line(tr.melt(id_vars=["day", "policy"], value_vars=["demand", "sales", "end_on_hand", "lost", "spoilage"]),
-                        x="day", y="value", color="variable", facet_row="policy", markers=True, height=520), use_container_width=True)
+                        x="day", y="value", color="variable", facet_row="policy", markers=True, height=520), width="stretch")
 st.caption("Days 83-89 are the unscored burn-in; days 90-96 are scored. Demand on days 83-96 is the Regime B trajectory "
            "(observed on stockout-free days, recovered otherwise).")
 tot = {p: whatif.run(wi, p, ratio, shelf)["totals"] for p in ("raw", "recovered")}

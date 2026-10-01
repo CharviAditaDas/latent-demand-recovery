@@ -32,12 +32,12 @@ rec = repo.recovery_series(store, prod)
 recent = rec[rec.day.between(62, 89)]
 st.subheader("3-4. Observed vs recovered demand (last 28 days)")
 st.plotly_chart(px.line(recent.melt(id_vars="date", value_vars=["observed_sales", "recovered_seasonal"]), x="date", y="value", color="variable",
-                        markers=True, height=280), use_container_width=True)
+                        markers=True, height=280), width="stretch")
 
 f = repo.forecast_series(store, prod)
 g = f[f.origin_day == 89][["horizon", "raw_q50", "recovered_q50", "raw_q10", "raw_q90", "recovered_q10", "recovered_q90"]]
 st.subheader("5. Seven-day forecast (origin day 89)")
-st.dataframe(g.round(3), hide_index=True, use_container_width=True)
+st.dataframe(g.round(3), hide_index=True, width="stretch")
 
 dec = repo.decisions_series(store, prod)
 d = dec[(dec.cost_ratio == ratio) & (dec.shelf_life == shelf)].iloc[0]
@@ -61,7 +61,7 @@ expl = pd.DataFrame([
     ("Decision risk", pi[(pi.store_id == store) & (pi.product_id == prod)].iloc[0].dri_level,
      "Drivers: " + pi[(pi.store_id == store) & (pi.product_id == prod)].iloc[0].dri_drivers),
 ], columns=["Decision factor", "Value", "Business interpretation"])
-st.dataframe(expl, hide_index=True, use_container_width=True)
+st.dataframe(expl, hide_index=True, width="stretch")
 c = st.columns(3)
 c[0].metric("Raw-sales recommendation", fmt_num(d.recommended_order_raw))
 c[1].metric("Recovered-demand recommendation", fmt_num(d.recommended_order_recovered),
@@ -86,7 +86,7 @@ c[3].metric("Fill rate", fmt_pct(o["fill_rate"]), delta=fmt_pct(o["fill_rate"] -
 c[4].metric("Normalized cost", fmt_num(o["ntc"]), delta=fmt_num(o["ntc"] - b["ntc"]), delta_color="inverse")
 traj = res["override"]["trajectory"]
 st.plotly_chart(px.bar(traj[traj.scored].melt(id_vars="day", value_vars=["sales", "lost", "spoilage", "end_on_hand"]), x="day", y="value",
-                       color="variable", barmode="group", height=300, title="Simulated days 90-96 with this order"), use_container_width=True)
+                       color="variable", barmode="group", height=300, title="Simulated days 90-96 with this order"), width="stretch")
 reason = st.text_input("Reason for override (optional)")
 if st.button("Save manager decision", type="primary"):
     payload = {"store_id": store, "product_id": prod, "decision_day": 89, "cost_ratio": ratio, "shelf_life": shelf, "lead_time": 1,

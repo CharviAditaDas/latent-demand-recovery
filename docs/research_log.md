@@ -21,3 +21,8 @@ Chronological, concise. Newest entries at the bottom.
 - Phase 1–3: dataset re-verified (clean provenance); population profiled (24 s); cohort COH-5000-7f0b57bf selected automatically (all sizes pass; smallest = 5,000).
 - Phase 4, run 1 (commit 08910da, EXP-4 record in the registry) is **SUPERSEDED**. It had a Tobit likelihood bug: stockout hours with zero sales were treated as right-censored at 0, i.e. informative. They carry no information and are now excluded. The GBM and seasonal methods are unchanged.
 - Diagnostic (validation data only): GBM recovery is unbiased on out-of-time in-stock hours (WPE +0.2%) but over-predicts on masked hours. The model learns the natural MNAR coupling "fewer in-stock hours ⇒ higher demand", which controlled masking (demand-independent) does not reproduce. This is a substantive finding, and no post-hoc feature change was made.
+- Phase 5: forecasting (EXP-5, clean). External holdout bias −9.7% → +0.8%; WAPE 33.1% → 33.2%.
+- Phases 6–8: simulation (EXP-7, clean). Regime B REV > 0 with CI > 0 in every cell (caveat: the evaluation demand shares the recovery signal). Regime A (known demand) REV +12% at Cu/Co = 1, about 0 at Cu/Co = 4, growing with artificial censoring.
+- Phase 10: Neon project created on the free plan (owner-authorized, org "Bharat"). Ingested, validated 18/18, live tests 13/13.
+- Remaining owner action: Streamlit Community Cloud sign-in, app creation and secret entry (docs/deployment.md §2).
+

@@ -24,7 +24,7 @@ st.caption("Genuinely observed demand is hidden with realistic stockout episodes
            "rho_DS is computed on natural stockout days (source definition; 0 = recovered demand decoupled from stockouts).")
 tbl = runs.pivot_table(index=["method"], columns=["segment", "level"], values=["wape", "wpe"]).round(4)
 tbl.columns = [f"{a.upper()} {b} {c}" for a, b, c in tbl.columns]
-st.dataframe(tbl, use_container_width=True)
+st.dataframe(tbl, width="stretch")
 rho = R["recovery"]["rho_ds"]["days_0_89"]
 cov = {m: R["recovery"]["internal_test"][m]["conformal"]["empirical_coverage"] for m in R["recovery"]["internal_test"]}
 c = st.columns(4)
@@ -49,7 +49,7 @@ fig.add_trace(go.Scatter(x=d.date, y=d.recovered_gbm, name="recovered: GBM", vis
 cd = d[d.censored]
 fig.add_trace(go.Scatter(x=cd.date, y=[0] * len(cd), mode="markers", marker_symbol="line-ns-open", name="stockout day"))
 fig.update_layout(height=420, yaxis_title="daily demand (normalized units)")
-st.plotly_chart(fig, use_container_width=True)
+st.plotly_chart(fig, width="stretch")
 conf = row.recovery_confidence
 c = st.columns(4)
 kpi(c[0], "Recovery Confidence", conf, CONFIDENCE_EXPLANATION.get(conf, ""))

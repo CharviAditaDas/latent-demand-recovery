@@ -36,7 +36,7 @@ rows = [
 ]
 for stage, r in last.items():
     rows.append((f"Last run: {stage}", f"{r.experiment_id} | commit {r.code_commit[:10]} | clean={r.clean} | {r.run_timestamp}"))
-st.dataframe(pd.DataFrame(rows, columns=["Item", "Value"]), hide_index=True, use_container_width=True)
+st.dataframe(pd.DataFrame(rows, columns=["Item", "Value"]), hide_index=True, width="stretch")
 st.caption("Source of truth: private GitHub repository CharviAditaDas/latent-demand-recovery (main). Methodology v2, the decision log and the "
            "assumption register live in docs/. The raw dataset is never stored in the repository or the database.")
 
@@ -46,6 +46,6 @@ if md.empty:
     local = st.session_state.get("local_decisions", [])
     st.write("No decisions stored in Neon yet." if repo.backend == "neon" else "Neon not configured.")
     if local:
-        st.dataframe(pd.DataFrame(local), hide_index=True, use_container_width=True)
+        st.dataframe(pd.DataFrame(local), hide_index=True, width="stretch")
 else:
-    st.dataframe(md, hide_index=True, use_container_width=True)
+    st.dataframe(md, hide_index=True, width="stretch")

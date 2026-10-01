@@ -25,20 +25,20 @@ g = sv[(sv.regime == regime) & (sv.window_name == window) & (sv.intensity == int
 hm = g.pivot_table(index="shelf_life", columns="cost_ratio", values="rev")
 st.plotly_chart(px.imshow(hm, text_auto=".1%", color_continuous_scale="RdBu", color_continuous_midpoint=0, aspect="auto",
                           labels=dict(x="Cu/Co", y="shelf life (days)", color="REV"), title="Recovery value (REV) by cost ratio and shelf life"),
-                use_container_width=True)
+                width="stretch")
 st.caption("REV = (NTC_raw − NTC_recovered) / NTC_raw. Positive: the recovered policy lowers normalized mismatch cost. " + ECON_LABEL)
 st.dataframe(g[["cost_ratio", "critical_ratio", "shelf_life", "rev", "rev_ci_low", "rev_ci_high", "share_series_rev_positive",
                 "share_decisions_material_order_change", "delta_lost", "delta_spoilage"]].sort_values(["shelf_life", "cost_ratio"]).round(4),
-             hide_index=True, use_container_width=True)
+             hide_index=True, width="stretch")
 shelf = st.select_slider("Shelf life for the trade-off view", options=[1, 3, 5, 7], value=3)
 r = runs[(runs.regime == regime) & (runs.window_name == window) & (runs.intensity == intensity) & (runs.lead_time == lead) & (runs.shelf_life == shelf)]
 m = r.melt(id_vars=["cost_ratio", "pipeline"], value_vars=["fill_rate", "spoilage_rate", "lost_sales_rate"])
 st.plotly_chart(px.line(m, x="cost_ratio", y="value", color="pipeline", facet_col="variable", markers=True, log_x=True, height=330),
-                use_container_width=True)
+                width="stretch")
 if regime == "A":
     a = sv[(sv.regime == "A") & (sv.lead_time == lead) & (sv.shelf_life == shelf)]
     st.plotly_chart(px.line(a, x="cost_ratio", y="rev", color="intensity", markers=True, log_x=True,
-                            title="Regime A: REV by censoring intensity of the forecast history"), use_container_width=True)
+                            title="Regime A: REV by censoring intensity of the forecast history"), width="stretch")
 best = g.loc[g.rev.idxmax()]
 worst = g.loc[g.rev.idxmin()]
 insight(

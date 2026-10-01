@@ -2,6 +2,14 @@
 
 All notable changes are recorded here. Dates are ISO-8601.
 
+## 2026-10-01: Neon integration (owner authorization)
+- Free-plan Neon project `latent-demand-recovery` (org "Bharat", aws-us-east-2, PostgreSQL 18.6); no other project touched.
+- Migrations `001_init` and `002_app_role`. The least-privilege `ldr_app` role is created by SQL; owner credentials are used only for migrations and ingestion.
+- 955,548 compact rows in 21 serving tables (about 160 MB); no raw hourly data.
+- `scripts/validate_neon.py` passes 18/18 checks. 13/13 live integration tests pass: every page renders from Neon, and HITL overrides persist with decision history.
+- Legacy registry record reported `clean = false`; superseded recovery run 1 marked via `artifacts/registry/supersessions.json`.
+- App: in-process cache for static serving tables; deprecated `use_container_width` replaced.
+
 ## 2026-10-01: Build (owner master directive)
 
 ### Phase 0: integrity
