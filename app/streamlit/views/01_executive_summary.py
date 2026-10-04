@@ -98,7 +98,7 @@ for regime, window, inten, name, color in (("B", "external", "NONE", "Reconstruc
 fig.add_hline(y=0, line=dict(color=ui.C["neg"], width=1, dash="dot"))
 fig.update_xaxes(title="Cost of a lost sale relative to a spoiled unit (Cu/Co)")
 fig.update_yaxes(title="Recovery value (REV)")
-st.plotly_chart(ui.style_fig(fig, S.rev_title(F), 400, pct_y=True), width="stretch")
+ui.chart(st, ui.style_fig(fig, S.rev_title(F), 400, pct_y=True))
 if d:
     ui.callout(st, f"<b>Reference scenario REV {fmt_pct(d['rev'], signed=True)}</b> (95% CI {fmt_pct(d['lo'], signed=True)} to {fmt_pct(d['hi'], signed=True)}). "
                    "Regime B measures value against reconstructed demand that shares the recovery signal, so it leans optimistic. "
@@ -117,7 +117,7 @@ ui.render(st, '<div class="ldr-grid two">' + "".join(cards) + "</div>")
 a = F["A_none"] or {}
 ui.story(
     st, label="Executive takeaway",
-    insight=f"Stockouts hid {fmt_pct(F['hidden_share'])} of recorded demand. Recovering it changes the forecast and the orders, and that lowers cost "
+    insight=f"Recovered demand is {fmt_pct(F['hidden_share'])} above recorded sales. Recovering it changes the forecast and the orders, and that lowers cost "
             f"in {F['B_ext']['ci_pos']} of {F['B_ext']['n']} reconstructed-demand scenarios and in {a.get('ci_pos', 0)} of {a.get('n', 0)} known-demand scenarios.",
     evidence=f"Known demand, controlled test: the CI includes zero in {a.get('ci_zero', 0)} scenarios and is below zero in {a.get('ci_neg', 0)}.",
     why="Value comes from availability. Where lost sales are cheap relative to waste, or demand is already well observed, the gain shrinks.",

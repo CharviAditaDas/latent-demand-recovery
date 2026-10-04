@@ -80,7 +80,7 @@ def esc(s) -> str:
 
 def _h(markup: str) -> str:
     """Strip indentation so Markdown never turns HTML into a code block."""
-    return "".join(line.strip() for line in markup.splitlines())
+    return " ".join(s for s in (line.strip() for line in markup.splitlines()) if s)
 
 
 def render(st, markup: str) -> None:
@@ -115,7 +115,7 @@ p,li{color:var(--text2);}
 [data-testid="stSidebar"]{background:#FFFFFF;border-right:1px solid var(--border);}
 [data-testid="stSidebarNav"] [data-testid="stNavSectionHeader"],[data-testid="stSidebarNav"] header{font-size:.68rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#94A3B8;margin-top:.9rem;}
 [data-testid="stSidebarNavLink"]{border-radius:8px;margin:1px 0;padding:.28rem .6rem;}
-[data-testid="stSidebarNavLink"] span{font-size:.86rem;color:var(--text2);font-weight:500;}
+[data-testid="stSidebarNavLink"] span{font-size:.86rem;color:var(--text2);font-weight:500;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;}
 [data-testid="stSidebarNavLink"]:hover{background:#F1F5F9;}
 [data-testid="stSidebarNavLink"][aria-current="page"]{background:#ECFDF8;box-shadow:inset 3px 0 0 var(--rec);}
 [data-testid="stSidebarNavLink"][aria-current="page"] span{color:var(--rec);font-weight:650;}
@@ -170,8 +170,8 @@ div[data-testid="stVerticalBlockBorderWrapper"]{border-radius:14px;}
 .ldr-story .k .lab{font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--rec);font-weight:700;}
 .ldr-story .k .t{font-size:1.06rem;font-weight:650;color:var(--text);margin-top:.2rem;line-height:1.45;}
 .ldr-story .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));border-top:1px solid var(--border);}
-.ldr-story .cols div{padding:14px 20px;border-right:1px solid var(--border);}
-.ldr-story .cols div:last-child{border-right:none;}
+.ldr-story .cols>div{padding:14px 20px;border-right:1px solid var(--border);}
+.ldr-story .cols>div:last-child{border-right:none;}
 .ldr-story .cols .lab{font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:.25rem;}
 .ldr-story .cols p{font-size:.88rem;margin:0;line-height:1.5;}
 /* callouts */
@@ -189,6 +189,7 @@ div[data-testid="stVerticalBlockBorderWrapper"]{border-radius:14px;}
 /* badges */
 .ldr-badge{display:inline-flex;align-items:center;font-size:.72rem;font-weight:700;letter-spacing:.06em;padding:3px 10px;border-radius:999px;border:1px solid;}
 /* empty state */
+.ldr-chart-title{font-size:1rem;font-weight:650;color:var(--text);letter-spacing:-.01em;margin:.6rem 0 -.2rem;line-height:1.35;}
 .ldr-empty{border:1px dashed #CBD5E1;border-radius:14px;padding:28px;text-align:center;background:#FFFFFF;color:var(--muted);}
 .ldr-empty .t{font-weight:650;color:var(--text2);margin-bottom:4px;}
 /* tooltips (CSS only) */
@@ -202,13 +203,15 @@ div[data-testid="stVerticalBlockBorderWrapper"]{border-radius:14px;}
 .ldr-hero .q{font-size:clamp(1.6rem,3.6vw,2.6rem);font-weight:750;line-height:1.18;color:var(--text);letter-spacing:-.025em;max-width:860px;}
 .ldr-hero .q em{font-style:normal;color:var(--rec);}
 .ldr-hero .meta{margin-top:1.1rem;font-size:.86rem;color:var(--muted);}
-.ldr-stage{position:absolute;right:-30px;top:30px;width:340px;height:240px;perspective:1100px;pointer-events:none;opacity:.95;}
+.ldr-hero{container-type:inline-size;}
+.ldr-hero .txt{position:relative;z-index:1;max-width:880px;}
+.ldr-stage{position:absolute;right:28px;top:50%;transform:translateY(-58%);width:300px;height:220px;perspective:1100px;pointer-events:none;opacity:.9;display:none;}
+@container (min-width:940px){.ldr-stage{display:block;}.ldr-hero .txt{max-width:calc(100% - 340px);}}
 .ldr-plane{position:absolute;inset:0;border-radius:16px;border:1px solid rgba(15,118,110,.18);background:linear-gradient(135deg,rgba(255,255,255,.75),rgba(240,253,250,.55));backdrop-filter:blur(6px);box-shadow:0 18px 40px rgba(15,23,42,.08);transform-origin:center;}
 .ldr-plane.p1{transform:rotateY(-24deg) rotateX(8deg) translateZ(-60px) translateX(40px);opacity:.55;}
 .ldr-plane.p2{transform:rotateY(-24deg) rotateX(8deg) translateZ(0px) translateX(10px);opacity:.8;}
 .ldr-plane.p3{transform:rotateY(-24deg) rotateX(8deg) translateZ(60px) translateX(-20px);}
 .ldr-plane svg{position:absolute;inset:18px;width:calc(100% - 36px);height:calc(100% - 36px);}
-@media (max-width:980px){.ldr-stage{display:none;}}
 .ldr-journey{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:1.6rem;position:relative;z-index:1;}
 .ldr-journey .j{font-size:.8rem;font-weight:600;padding:6px 12px;border-radius:999px;background:#F1F5F9;color:var(--text2);border:1px solid var(--border);}
 .ldr-journey .j.rec{background:#F0FDFA;color:var(--rec);border-color:#99F6E4;}
@@ -229,7 +232,7 @@ div[data-testid="stVerticalBlockBorderWrapper"]{border-radius:14px;}
 .ldr-status{font-size:.74rem;color:var(--muted);border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-top:.4rem;background:#F8FAFC;}
 .ldr-status .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--pos);margin-right:6px;}
 .ldr-status .dot.off{background:var(--warn);}
-@media (max-width:640px){.ldr-kpi .v{font-size:1.5rem;}.ldr-story .cols div{border-right:none;border-bottom:1px solid var(--border);}}
+@media (max-width:640px){.ldr-kpi .v{font-size:1.5rem;}.ldr-story .cols>div{border-right:none;border-bottom:1px solid var(--border);}}
 </style>
 """
 
@@ -336,7 +339,7 @@ def hero(st, kicker: str, title: str, question_html: str, journey: list[tuple[st
              'stroke-width="3" points="0,150 40,120 80,135 120,90 160,70 200,55 240,75 300,40"/><line x1="160" y1="0" x2="160" '
              'y2="200" stroke="#D97706" stroke-dasharray="4 5" stroke-width="1.5"/></svg>')
     render(st, f"""<div class="ldr-hero ldr-anim"><div class="ldr-stage"><div class="ldr-plane p1"></div><div class="ldr-plane p2"></div>
-    <div class="ldr-plane p3">{spark}</div></div><div style="position:relative;z-index:1;max-width:880px"><div class="kick">{esc(kicker)}</div>
+    <div class="ldr-plane p3">{spark}</div></div><div class="txt"><div class="kick">{esc(kicker)}</div>
     <div class="ttl">{esc(title)}</div><div class="q">{question_html}</div>{f'<div class="meta">{meta}</div>' if meta else ''}</div>
     <div class="ldr-journey">{''.join(chips)}</div></div>""")
 
@@ -372,19 +375,29 @@ def series_selector(st, store_skus, key: str = "series", container=None):
 
 # --------------------------------------------------------------------------- charts
 def style_fig(fig, title: str = "", height: int = 380, legend_top: bool = True, pct_y: bool = False):
+    """Consistent chart styling. The headline is rendered as HTML above the chart by ``chart()``."""
     fig.update_layout(
-        template="plotly_white", height=height, margin=dict(l=8, r=8, t=56 if title else 16, b=8),
-        title=dict(text=title, x=0, xanchor="left", font=dict(size=15, color=C["text"], family="Inter, system-ui, sans-serif")),
+        template="plotly_white", height=height, margin=dict(l=8, r=8, t=36 if legend_top else 10, b=8), title=None,
+        meta={"ldr_title": title},
         font=dict(family="Inter, system-ui, sans-serif", size=12, color=C["text2"]),
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        legend=dict(orientation="h", yanchor="bottom", y=1.0, xanchor="right", x=1, title_text="", font=dict(size=11)) if legend_top else {},
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, title_text="", font=dict(size=11)) if legend_top else {},
         hoverlabel=dict(bgcolor="#0F172A", font=dict(color="#F8FAFC", family="Inter, sans-serif", size=12), bordercolor="#0F172A"),
     )
-    fig.update_xaxes(showgrid=False, linecolor=C["border"], ticks="outside", tickcolor=C["border"], title_font=dict(size=12, color=C["muted"]))
-    fig.update_yaxes(gridcolor=C["grid"], zeroline=False, linecolor=C["border"], title_font=dict(size=12, color=C["muted"]))
+    fig.update_xaxes(automargin=True, showgrid=False, linecolor=C["border"], ticks="outside", tickcolor=C["border"], title_font=dict(size=12, color=C["muted"]))
+    fig.update_yaxes(automargin=True, gridcolor=C["grid"], zeroline=False, linecolor=C["border"], title_font=dict(size=12, color=C["muted"]))
     if pct_y:
         fig.update_yaxes(tickformat=".0%")
     return fig
+
+
+def chart(container, fig) -> None:
+    """Render a Plotly figure with the app's own styling (not Streamlit's theme override), full width, no toolbar clutter."""
+    meta = fig.layout.meta if isinstance(fig.layout.meta, dict) else {}
+    if meta.get("ldr_title"):
+        container.markdown(f'<div class="ldr-chart-title">{esc(meta["ldr_title"])}</div>', unsafe_allow_html=True)
+    container.plotly_chart(fig, use_container_width=True, theme=None,
+                           config={"displayModeBar": False, "displaylogo": False, "responsive": True})
 
 
 def next_step(st, page: str, label: str) -> None:

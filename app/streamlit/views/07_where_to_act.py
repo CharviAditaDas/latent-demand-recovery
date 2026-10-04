@@ -3,6 +3,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
 
+import numpy as np  # noqa: E402
 import plotly.graph_objects as go  # noqa: E402
 import streamlit as st  # noqa: E402
 
@@ -65,25 +66,42 @@ ui.kpis(st, [
      "meaning": "Share with a positive individual REV in the reference scenario."},
 ])
 
-ui.section(st, "Opportunity map", "Where do the opportunities concentrate?")
-cl, cr = st.columns([1.6, 1], gap="large")
-with cl:
-    agg = (f.assign(opp=(f.opportunity_flags > 0).astype(int)).groupby(["city_id", "first_category_id"])
-           .agg(n=("store_id", "size"), opp=("opp", "sum")).reset_index())
-    piv = agg.pivot_table(index="city_id", columns="first_category_id", values="opp", fill_value=0)
-    fig = go.Figure(go.Heatmap(z=piv.values, x=[f"cat {c}" for c in piv.columns], y=[f"city {c}" for c in piv.index],
-                               colorscale=[[0, "#F8FAFC"], [0.25, "#CCFBF1"], [1, "#0F766E"]], colorbar=dict(title="SKUs", thickness=10),
-                               hovertemplate="%{y} · %{x}<br>%{z} store-SKUs with ≥1 flag<extra></extra>"))
-    top = agg.sort_values("opp", ascending=False).iloc[0]
-    st.plotly_chart(ui.style_fig(fig, f"Largest concentration: city {top.city_id}, category {top.first_category_id} ({int(top.opp)} store-SKUs)", 420,
-                                 legend_top=False), width="stretch")
-with cr:
-    cnt = {lab: int(f[k].astype(bool).sum()) for k, lab in FLAGS.items()}
-    fig = go.Figure(go.Bar(x=list(cnt.values()), y=list(cnt.keys()), orientation="h", marker_color=ui.C["rec"],
-                           text=[f"{v:,}" for v in cnt.values()], textposition="outside"))
-    fig.update_yaxes(autorange="reversed")
-    fig.update_xaxes(visible=False)
-    st.plotly_chart(ui.style_fig(fig, "Which evidence is most common?", 420, legend_top=False), width="stretch")
+ui.section(st, "Opportunity map", "Where does the evidence concentrate?",
+           "Each flag is a separate, observable reason why demand recovery matters for an item. Counts, not scores.")
+cnt = {lab: int(f[k].astype(bool).sum()) for k, lab in FLAGS.items()}
+top_flag = max(cnt, key=cnt.get)
+fig = go.Figure(go.Bar(x=list(cnt.values()), y=list(cnt.keys()), orientation="h", marker_color=ui.C["rec"],
+                       text=[f"{v / len(f):.0%}" for v in cnt.values()], textposition="outside", cliponaxis=False,
+                       hovertemplate="%{y}<br>%{x:,} store-SKUs<extra></extra>"))
+fig.update_yaxes(autorange="reversed")
+fig.update_xaxes(visible=False, range=[0, max(cnt.values()) * 1.18 or 1])
+ui.chart(st, ui.style_fig(fig, f"Most common evidence: {top_flag.lower()} ({cnt[top_flag] / len(f):.0%} of store-SKUs in view)", 250,
+                          legend_top=False))
+
+agg = (f.groupby(["city_id", "first_category_id"])
+       .agg(n=("store_id", "size"), mean_flags=("opportunity_flags", "mean"), high=("dri_level", lambda x: int((x == "HIGH").sum())))
+       .reset_index())
+piv = agg.pivot_table(index="city_id", columns="first_category_id", values="mean_flags")
+npiv = agg.pivot_table(index="city_id", columns="first_category_id", values="n").reindex_like(piv)
+hpiv = agg.pivot_table(index="city_id", columns="first_category_id", values="high").reindex_like(piv)
+fig = go.Figure(go.Heatmap(z=piv.values, x=[f"cat {c}" for c in piv.columns], y=[f"city {c}" for c in piv.index],
+                           customdata=np.dstack([npiv.values, hpiv.values]),
+                           colorscale=[[0, "#F1F5F9"], [0.5, "#5EEAD4"], [1, "#0F766E"]], zmin=0, zmax=5, xgap=1, ygap=1,
+                           colorbar=dict(title="Mean flags", thickness=10),
+                           hovertemplate="%{y} · %{x}<br>Mean evidence flags %{z:.2f} of 5<br>%{customdata[0]:.0f} store-SKUs · "
+                                         "%{customdata[1]:.0f} high decision risk<extra></extra>"))
+fig.update_xaxes(tickangle=-45, tickfont=dict(size=10))
+fig.update_yaxes(tickfont=dict(size=10))
+solid = agg[agg.n >= 20]
+if len(solid):
+    top = solid.sort_values("mean_flags", ascending=False).iloc[0]
+    headline = (f"Densest evidence: city {int(top.city_id)}, category {int(top.first_category_id)} "
+                f"({top.mean_flags:.1f} of 5 flags on average across {int(top.n)} store-SKUs)")
+else:
+    headline = "Mean number of evidence flags by city and category"
+ui.chart(st, ui.style_fig(fig, headline, 460, legend_top=False))
+st.caption("Colour is the mean number of evidence flags per store-SKU in each city × category cell; blank cells have no store-SKUs in view. "
+           "The headline considers only cells with at least 20 store-SKUs. Hover for counts and high-risk items.")
 
 ui.section(st, "Prioritised store-SKUs", "Select a row to see the drill-down",
            "Sorted by number of evidence flags, then decision risk. Every flag is shown; nothing is hidden in a score.")

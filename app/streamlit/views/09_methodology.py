@@ -25,10 +25,11 @@ ui.flow(st, [(s, "") for s in STEPS], active=set(STEPS))
 
 
 def step(n: int, title: str, summary: str):
-    ui.render(st, f'<div class="ldr-card" style="margin-top:12px"><div class="ldr-crumb">Step {n:02d}</div>'
-                  f'<div style="font-weight:700;color:#0F172A;font-size:1.05rem">{ui.esc(title)}</div>'
-                  f'<div class="ldr-sub" style="color:#334155;margin-top:.3rem">{summary}</div></div>')
-    return st.expander(f"Technical evidence: {title.lower()}")
+    box = st.container(border=True)
+    ui.render(box, f'<div class="ldr-crumb">Step {n:02d}</div>'
+                   f'<div style="font-weight:700;color:#0F172A;font-size:1.05rem">{ui.esc(title)}</div>'
+                   f'<div class="ldr-sub" style="color:#334155;margin-top:.3rem">{summary}</div>')
+    return box.expander(f"Technical evidence: {title.lower()}")
 
 
 with step(1, "Data", f"FreshRetailNet-50K v1.0 (Dingdong-Inc, CC BY 4.0): hourly sales and stock status for "
@@ -65,7 +66,7 @@ with step(4, "Censoring & masking", "True demand during real stockouts is unobse
                 f"- Library: {lib.get('n_strata', 0)} strata; day-level stockout incidence {fmt_pct(lib.get('day_incidence'))}, persistence {fmt_pct(lib.get('day_persistence'))}.")
 
 with step(5, "Demand recovery", f"Three methods (seasonal profile, Tobit, gradient-boosted), all fitted on the training period. "
-                               f"<b>{ui.esc((F['method'] or '').replace('_', ' '))}</b> was selected by lowest validation error before testing. "
+                               f"<b>{ui.esc((F['method'] or '').replace('_', ' ').capitalize())}</b> was selected by lowest validation error before testing. "
                                f"Uncertainty: 90% conformal intervals (test coverage {fmt_pct(F['coverage'])})."):
     if F["methods"]:
         st.dataframe(pd.DataFrame([{"Method": m, "Validation daily WAPE": v["val_wape"], "Test daily WAPE": v["wape"], "Test daily WPE": v["wpe"],

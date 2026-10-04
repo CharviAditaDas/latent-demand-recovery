@@ -76,7 +76,7 @@ uses a RAM guard, and processes data in chunks. The full pipeline peaks below 2 
 | `tests/` | unit, leakage, simulation, integration, data_quality |
 | `artifacts/` | Compact committed outputs, registry, checkpoints, serving tables, Power BI exports |
 | `db/migrations/` | PostgreSQL schema for Neon |
-| `app/streamlit/` | Decision-support application |
+| `app/streamlit/` | Decision-support application: `Home.py` router, `views/` (10 pages: Story, Decision, Evidence), `assets/` |
 
 ## Provenance
 Every run appends to `artifacts/registry/experiments.jsonl` with the dataset revision and checksum,

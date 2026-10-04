@@ -57,21 +57,24 @@ for s in shelves:
             row = row.iloc[0]
             st_ = S.cell_status(row.rev_ci_low, row.rev_ci_high)
             zr.append(row.rev)
-            tr.append(f"<b>{row.rev:+.1%}</b><br>{sym[st_]} {st_}")
-            hr.append(f"Cu/Co {r:g} · shelf life {s} d<br>REV {row.rev:+.1%} (95% CI {row.rev_ci_low:+.1%} to {row.rev_ci_high:+.1%})")
+            tr.append(f"<b>{row.rev:+.1%}</b><br>{sym[st_]}")
+            hr.append(f"Cu/Co {r:g} · shelf life {s} d<br>REV {row.rev:+.1%} (95% CI {row.rev_ci_low:+.1%} to {row.rev_ci_high:+.1%})<br>{st_}")
         else:
-            zr.append(None), tr.append(""), hr.append("")
-    z.append(zr), txt.append(tr), hov.append(hr)
+            zr.append(None)
+            tr.append("")
+            hr.append("")
+    z.append(zr)
+    txt.append(tr)
+    hov.append(hr)
 m = max(abs(v) for row in z for v in row if v is not None) or 1
-fig = go.Figure(go.Heatmap(z=z, x=[f"{r:g}" for r in ratios], y=[f"{s} days" for s in shelves], text=txt, texttemplate="%{text}",
+fig = go.Figure(go.Heatmap(z=z, x=[f"{r:g}" for r in ratios], y=[f"{s} day{'' if s == 1 else 's'}" for s in shelves], text=txt, texttemplate="%{text}",
                            customdata=hov, hovertemplate="%{customdata}<extra></extra>", zmin=-m, zmax=m,
-                           colorscale=[[0, "#DC2626"], [0.5, "#FFFFFF"], [1, "#059669"]], colorbar=dict(title="REV", tickformat=".0%", thickness=12),
-                           textfont=dict(size=12)))
-fig.update_xaxes(title="Cost of a lost sale relative to a spoiled unit (Cu/Co)", side="bottom")
+                           colorscale=[[0, "#DC2626"], [0.5, "#FFFFFF"], [1, "#059669"]], showscale=False,
+                           textfont=dict(size=11), xgap=2, ygap=2))
+fig.update_xaxes(title="Lost-sale vs spoilage cost (Cu/Co)", side="bottom")
 fig.update_yaxes(title="Shelf life (scenario)", autorange="reversed")
 counts = S.grid_counts(g)
-st.plotly_chart(ui.style_fig(fig, f"Recovered demand lowers normalized cost with significance in {counts['ci_pos']} of {counts['n']} conditions", 420, legend_top=False),
-                width="stretch")
+ui.chart(st, ui.style_fig(fig, f"Recovered demand lowers normalized cost with significance in {counts['ci_pos']} of {counts['n']} conditions", 420, legend_top=False))
 ui.render(st, '<div class="ldr-legend"><span>▲ positive: 95% CI above zero</span><span>● uncertain: CI includes zero</span>'
               '<span>▼ negative: CI below zero</span><span>' + ui.tip("REV", "What is REV?") + "</span></div>")
 
@@ -108,6 +111,7 @@ else:
     ])
 
 ui.section(st, "Sensitivity", "How the trade-off moves with the cost ratio", f"Shelf life {shelf} days. Raw policy in slate, recovered policy in teal.")
+ui.legend(st)
 t = runs[(runs.regime == regime) & (runs.window_name == window) & (runs.intensity == inten) & (runs.lead_time == lead) & (runs.shelf_life == shelf)]
 cols = st.columns(3, gap="medium")
 for col, metric, title, f in ((cols[0], "fill_rate", "Fill rate", ".0%"), (cols[1], "lost_sales_rate", "Lost-sales rate", ".0%"),
@@ -115,10 +119,10 @@ for col, metric, title, f in ((cols[0], "fill_rate", "Fill rate", ".0%"), (cols[
     fig = go.Figure()
     for p in ("raw", "recovered"):
         d = t[t.pipeline == p].sort_values("cost_ratio")
-        fig.add_scatter(x=[f"{x:g}" for x in d.cost_ratio], y=d[metric], name=ui.PIPE_LABEL[p], mode="lines+markers", line=dict(color=ui.PIPE_COLOR[p], width=2.4))
+        fig.add_scatter(x=[f"{x:g}" for x in d.cost_ratio], y=d[metric], name=ui.PIPE_LABEL[p], mode="lines+markers", line=dict(color=ui.PIPE_COLOR[p], width=2.4), showlegend=False)
     fig.update_yaxes(tickformat=f)
     fig.update_xaxes(title="Cu/Co")
-    col.plotly_chart(ui.style_fig(fig, title, 290, legend_top=False), width="stretch")
+    ui.chart(col, ui.style_fig(fig, title, 290, legend_top=False))
 
 if regime == "A":
     ui.section(st, "Censoring intensity", "Does recovery matter more when the history is more censored?")
@@ -136,7 +140,7 @@ if regime == "A":
     means = a.groupby("intensity").rev.mean()
     title = ("The more censored the history, the more value recovery creates" if {"NONE", "HIGH"} <= set(means.index) and means["HIGH"] > means["NONE"]
              else "Recovery value by censoring intensity")
-    st.plotly_chart(ui.style_fig(fig, title, 360), width="stretch")
+    ui.chart(st, ui.style_fig(fig, title, 360))
 
 with st.expander("Exact values for every condition in view"):
     show = g[["cost_ratio", "critical_ratio", "shelf_life", "rev", "rev_ci_low", "rev_ci_high", "share_series_rev_positive",

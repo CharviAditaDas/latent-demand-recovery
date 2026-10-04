@@ -52,7 +52,7 @@ for col, metric, title, fmt in ((cl, "wpe", t_bias, ".0%"), (cr, "wape", t_err, 
     if metric == "wpe":
         fig.add_hline(y=0, line=dict(color=ui.C["muted"], dash="dot", width=1))
     fig.update_yaxes(tickformat=fmt, title="bias (WPE)" if metric == "wpe" else "error (WAPE)")
-    col.plotly_chart(ui.style_fig(fig, title, 340), width="stretch")
+    ui.chart(col, ui.style_fig(fig, title, 340))
 
 ui.section(st, "Forecast divergence", "Where do the two signals disagree enough to matter?",
            f"A divergence is {ui.tip('Forecast divergence', 'material')} if the recovered forecast differs from the raw one by ≥ 10% or ≥ 1 normalized unit.")
@@ -65,9 +65,8 @@ if len(ds):
         fig.add_bar(x=[f"T+{x}" for x in g.horizon], y=g.share_material, name=f"{nm} (day {od})", marker_color=color)
     fig.update_layout(barmode="group")
     fig.update_yaxes(tickformat=".0%", title="store-SKUs with material divergence")
-    st.plotly_chart(ui.style_fig(fig, f"{o89.share_material.iloc[0]:.0%} of store-SKUs get a materially different next-day forecast; recovered is higher on average",
-                                 330) if len(o89) and o89.mean_signed.iloc[0] > 0 else ui.style_fig(fig, "Share of store-SKUs with a material forecast change", 330),
-                    width="stretch")
+    ui.chart(st, ui.style_fig(fig, f"{o89.share_material.iloc[0]:.0%} of store-SKUs get a materially different next-day forecast; recovered is higher on average",
+                                 330) if len(o89) and o89.mean_signed.iloc[0] > 0 else ui.style_fig(fig, "Share of store-SKUs with a material forecast change", 330))
 
 ui.section(st, "Store-SKU view", "What does the 7-day forecast look like for one item?")
 store, prod, row = ui.series_selector(st, ss, key="fc")
@@ -82,15 +81,15 @@ else:
     x = [f"T+{v}" for v in g.horizon]
     fig = go.Figure()
     for p, fill in (("raw", "rgba(100,116,139,.14)"), ("recovered", "rgba(15,118,110,.14)")):
-        fig.add_scatter(x=x, y=g[f"{p}_q90"], line=dict(width=0), showlegend=False, hoverinfo="skip")
-        fig.add_scatter(x=x, y=g[f"{p}_q10"], fill="tonexty", fillcolor=fill, line=dict(width=0), name=f"{ui.PIPE_LABEL[p]}: 80% range")
+        fig.add_scatter(x=x, y=g[f"{p}_q90"], mode="lines", line=dict(width=0), showlegend=False, hoverinfo="skip")
+        fig.add_scatter(x=x, y=g[f"{p}_q10"], fill="tonexty", fillcolor=fill, mode="lines", line=dict(width=0), name=f"{ui.PIPE_LABEL[p]}: 80% range")
         fig.add_scatter(x=x, y=g[f"{p}_q50"], name=f"{ui.PIPE_LABEL[p]}: median", line=dict(color=ui.PIPE_COLOR[p], width=2.8), mode="lines+markers")
     ob = g[g.target_observable.astype(bool)]
     fig.add_scatter(x=[f"T+{v}" for v in ob.horizon], y=ob.target_observed, mode="markers", name="Actual demand (stockout-free days)",
                     marker=dict(color=ui.C["text"], size=9, symbol="circle-open", line=dict(width=2)))
     fig.update_yaxes(title="daily demand (normalized)")
     mat = int(g.material_divergence.astype(bool).sum())
-    st.plotly_chart(ui.style_fig(fig, f"Store {store} · SKU {prod}: forecasts diverge materially on {mat} of 7 days", 380), width="stretch")
+    ui.chart(st, ui.style_fig(fig, f"Store {store} · SKU {prod}: forecasts diverge materially on {mat} of 7 days", 380))
 
 with st.expander("Largest material divergences at the external-holdout origin"):
     md = repo.material_divergences(89, 100)

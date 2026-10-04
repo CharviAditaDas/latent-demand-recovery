@@ -2,6 +2,15 @@
 
 All notable changes are recorded here. Dates are ISO-8601.
 
+## 2026-10-04: App redesign (decision-intelligence UI and data storytelling)
+- New information architecture via `st.navigation`: **Story** (01–05), **Decision** (06–08), **Evidence** (09–10). Views live in `app/streamlit/views/`; `Home.py` remains the entry point.
+- Design system in `ldr.app.ui`: colour tokens (raw = slate, recovered = teal, positive/uncertain/negative), Inter typography, KPI and raw→recovered comparison cards, CSS-only glossary tooltips, empty states, a responsive hero, and HTML chart headlines.
+- `ldr.app.story` derives every headline and conclusion from the served results (no hard-coded research numbers).
+- Pages: executive answer and research journey; censoring explainer; recovery confidence; forecast bias by horizon; signal→value chain; scenario heatmap with CI-based significance; evidence-flag portfolio with drill-down and a hand-off to the Decision Room; a ten-step Decision Room with saved manager decisions; methodology step cards; a provenance audit.
+- QA fixes: line joins in rendered HTML, stray marker traces, Streamlit "magic" echo, axis automargins, a mobile-friendly heatmap and bar labels, and an auto-collapsing sidebar on phones.
+- Data layer: reused Neon connection with one retry; cached summary queries. No change to research, methodology, schema or results.
+- 112/112 tests pass, including the live Neon integration tests.
+
 ## 2026-10-01: Neon integration (owner authorization)
 - Free-plan Neon project `latent-demand-recovery` (org "Bharat", aws-us-east-2, PostgreSQL 18.6); no other project touched.
 - Migrations `001_init` and `002_app_role`. The least-privilege `ldr_app` role is created by SQL; owner credentials are used only for migrations and ingestion.

@@ -51,12 +51,12 @@ if len(dt):
         if len(sub):
             fig.add_vrect(x0=sub.date.min(), x1=sub.date.max(), fillcolor="#F1F5F9" if lab != "External holdout" else "#F0FDFA",
                           opacity=.5, line_width=0, annotation_text=lab, annotation_position="top left", annotation_font_size=10)
-    fig.add_scatter(x=dt.date, y=dt.recovered, name="Recovered demand", line=dict(color=ui.C["rec"], width=2.6),
-                    fill="tonexty" if False else None)
+    fig.add_scatter(x=dt.date, y=dt.recovered, name="Recovered demand", line=dict(color=ui.C["rec"], width=2.6))
     fig.add_scatter(x=dt.date, y=dt.observed, name="Recorded sales", line=dict(color=ui.C["raw"], width=2))
     fig.update_yaxes(title="daily demand, cohort total (normalized)")
-    gap = float(dt.recovered.sum() / dt.observed.sum() - 1)
-    st.plotly_chart(ui.style_fig(fig, f"Across the cohort, recovered demand runs {fmt_pct(gap)} above recorded sales", 380), width="stretch")
+    d89 = dt[dt.day <= 89]
+    gap = float(d89.recovered.sum() / d89.observed.sum() - 1)
+    ui.chart(st, ui.style_fig(fig, f"Across the cohort, recovered demand runs {fmt_pct(gap)} above recorded sales (days 0–89)", 380))
 
 ui.section(st, "Three recovery methods", "Which estimate can the business trust?",
            "All three were tested the same way. The method used downstream was chosen on validation data before any test result was seen: "
@@ -91,17 +91,20 @@ order = ["HIGH", "MEDIUM", "LOW", "NOT_NEEDED"]
 labels = {"HIGH": "High", "MEDIUM": "Medium", "LOW": "Low", "NOT_NEEDED": "Not needed (fully observed)"}
 colors = {"HIGH": ui.C["pos"], "MEDIUM": ui.C["warn"], "LOW": ui.C["neg"], "NOT_NEEDED": ui.C["raw_soft"]}
 if cc:
-    fig = go.Figure()
     tot = sum(cc.values())
+    fig = go.Figure()
     for k in order:
         if k in cc:
             fig.add_bar(y=["Store-SKUs"], x=[cc[k]], name=labels[k], orientation="h", marker_color=colors[k],
-                        text=f"{labels[k].split(' (')[0]} · {cc[k]:,} ({cc[k] / tot:.0%})", textposition="inside", insidetextanchor="middle")
-    fig.update_layout(barmode="stack", showlegend=False)
+                        hovertemplate=f"{labels[k]}: {cc[k]:,} ({cc[k] / tot:.0%})<extra></extra>")
+    fig.update_layout(barmode="stack", showlegend=False, bargap=0)
     fig.update_xaxes(visible=False)
     fig.update_yaxes(visible=False)
-    st.plotly_chart(ui.style_fig(fig, f"{cc.get('HIGH', 0) / tot:.0%} of store-SKUs have high recovery confidence; {cc.get('LOW', 0) / tot:.0%} need caution",
-                                 170, legend_top=False), width="stretch")
+    ui.chart(st, ui.style_fig(fig, f"{cc.get('HIGH', 0) / tot:.0%} of store-SKUs have high recovery confidence; {cc.get('LOW', 0) / tot:.0%} need caution",
+                              90, legend_top=False))
+    ui.render(st, '<div class="ldr-legend">' + "".join(
+        f'<span><i class="ldr-dot" style="background:{colors[k]}"></i>{ui.esc(labels[k])}: <b style="color:#0F172A">{cc[k]:,}</b> ({cc[k] / tot:.0%})</span>'
+        for k in order if k in cc) + "</div>")
 
 ui.section(st, "Store-SKU view", "What did recovery change for one product in one store?")
 store, prod, row = ui.series_selector(st, ss, key="rec")
@@ -110,8 +113,8 @@ if not len(d):
     ui.empty_state(st, "No recovery data for this store-SKU")
 else:
     fig = go.Figure()
-    fig.add_scatter(x=d.date, y=d.recovered_upper, line=dict(width=0), showlegend=False, hoverinfo="skip")
-    fig.add_scatter(x=d.date, y=d.recovered_lower, fill="tonexty", fillcolor="rgba(217,119,6,.13)", line=dict(width=0), name="90% recovery interval")
+    fig.add_scatter(x=d.date, y=d.recovered_upper, mode="lines", line=dict(width=0), showlegend=False, hoverinfo="skip")
+    fig.add_scatter(x=d.date, y=d.recovered_lower, fill="tonexty", fillcolor="rgba(217,119,6,.13)", mode="lines", line=dict(width=0), name="90% recovery interval")
     fig.add_scatter(x=d.date, y=d.recovered_seasonal, name="Recovered demand (selected)", line=dict(color=ui.C["rec"], width=2.6))
     fig.add_scatter(x=d.date, y=d.observed_sales, name="Recorded sales", line=dict(color=ui.C["raw"], width=1.8), mode="lines")
     fig.add_scatter(x=d.date, y=d.recovered_tobit, name="Tobit", line=dict(color="#94A3B8", width=1, dash="dot"), visible="legendonly")
@@ -119,7 +122,7 @@ else:
     cdays = d[d.censored]
     fig.add_scatter(x=cdays.date, y=cdays.observed_sales, mode="markers", name="Stockout day", marker=dict(color=ui.C["warn"], size=7, symbol="diamond"))
     fig.update_yaxes(title="daily demand (normalized units)")
-    st.plotly_chart(ui.style_fig(fig, f"Store {store} · SKU {prod}: recovery fills the gaps left by {int(d.censored.sum())} stockout days", 400), width="stretch")
+    ui.chart(st, ui.style_fig(fig, f"Store {store} · SKU {prod}: recovery fills the gaps left by {int(d.censored.sum())} stockout days", 400))
     conf = row.recovery_confidence
     ui.render(st, f"""<div class="ldr-grid"><div class="ldr-card"><div class="ldr-crumb">Recovery confidence</div>
     <div style="margin:.3rem 0 .45rem">{ui.badge(conf.replace('_', ' '), ui.CONF_TONE.get(conf, 'neutral'))}</div>

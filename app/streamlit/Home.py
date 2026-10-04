@@ -20,7 +20,7 @@ from ldr.app import ui  # noqa: E402
 from ldr.app.data import Repository  # noqa: E402
 
 st.set_page_config(page_title="From Censored Sales to Better Orders", page_icon=str(HERE / "assets" / "icon.svg"),
-                   layout="wide", initial_sidebar_state="expanded")
+                   layout="wide", initial_sidebar_state="auto")
 ui.inject_theme(st)
 st.logo(str(HERE / "assets" / "logo.svg"), size="large", icon_image=str(HERE / "assets" / "icon.svg"))
 

@@ -46,7 +46,7 @@ with c2:
     fig.update_layout(barmode="stack")
     fig.update_xaxes(title="period (illustrative)")
     fig.update_yaxes(title="units", showticklabels=False)
-    st.plotly_chart(ui.style_fig(fig, "Illustration: when demand exceeds stock, the excess goes unrecorded", 300), width="stretch")
+    ui.chart(st, ui.style_fig(fig, "Illustration: when demand exceeds stock, the excess goes unrecorded", 300))
 
 ui.section(st, "Evidence from FreshRetailNet-50K", "How often, and when, does the record go blind?")
 vd, od = h.get("valid_days", {}), h.get("observable_days_window", {})
@@ -77,7 +77,7 @@ if h.get("stockout_rate_by_hour") and h.get("trn_mean_sales_by_hour_instock"):
     fig.update_layout(yaxis=dict(title="mean hourly sales (normalized)"), yaxis2=dict(title="out-of-stock share", overlaying="y", side="right",
                                                                                       tickformat=".0%", showgrid=False))
     fig.update_xaxes(title="hour of day", dtick=2)
-    st.plotly_chart(ui.style_fig(fig, f"Demand peaks around {peak_d:02d}:00; stockouts keep building until {peak_s:02d}:00", 380), width="stretch")
+    ui.chart(st, ui.style_fig(fig, f"Demand peaks around {peak_d:02d}:00; stockouts keep building until {peak_s:02d}:00", 380))
 else:
     ui.empty_state(st, "Hourly stockout profile unavailable", "The population profiling report was not found.")
 
@@ -87,14 +87,16 @@ g = ss.groupby(["volume_tier", "stockout_tier"]).agg(dvs=("dvs", "mean"), n=("dv
 g["stockout_tier"] = pd.Categorical(g.stockout_tier, ["Low", "Medium", "High"], ordered=True)
 hm = g.pivot_table(index="volume_tier", columns="stockout_tier", values="dvs", observed=False)
 cnt = g.pivot_table(index="volume_tier", columns="stockout_tier", values="n", observed=False)
-text = [[f"{hm.iloc[i, j]:.0f}<br><span style='font-size:10px'>{int(cnt.iloc[i, j]) if cnt.iloc[i, j] == cnt.iloc[i, j] else 0} SKUs</span>"
-         if hm.iloc[i, j] == hm.iloc[i, j] else "" for j in range(hm.shape[1])] for i in range(hm.shape[0])]
+text = [[f"DVS {hm.iloc[i, j]:.0f} · {int(cnt.iloc[i, j])} SKUs" if hm.iloc[i, j] == hm.iloc[i, j] else "" for j in range(hm.shape[1])]
+        for i in range(hm.shape[0])]
 fig = go.Figure(go.Heatmap(z=hm.values, x=[f"{c} stockout" for c in hm.columns], y=[f"Volume tier {i}" for i in hm.index], text=text,
-                           texttemplate="%{text}", colorscale=[[0, "#FDE68A"], [0.5, "#CCFBF1"], [1, "#0F766E"]], showscale=False,
+                           texttemplate="%{text}", textfont=dict(color="#0F172A", size=12),
+                           colorscale=[[0, "#FDE68A"], [0.5, "#E6FAF6"], [1, "#5EEAD4"]], showscale=False,
                            hovertemplate="%{y} · %{x}<br>mean DVS %{z:.1f}<extra></extra>"))
-st.plotly_chart(ui.style_fig(fig, "Demand is least visible for high-stockout series in every volume tier", 300, legend_top=False)
-                if hm.shape[1] and hm.iloc[:, -1].mean() < hm.iloc[:, 0].mean() else ui.style_fig(fig, "Demand visibility by segment", 300, legend_top=False),
-                width="stretch")
+fig.update_yaxes(autorange="reversed")
+every = bool(hm.shape[1] > 1 and (hm.iloc[:, -1] < hm.iloc[:, 0]).all())
+ui.chart(st, ui.style_fig(fig, "Demand is least visible for high-stockout series in every volume tier" if every
+                          else "Demand visibility by volume tier and stockout intensity", 300, legend_top=False))
 
 with st.expander("Population vs cohort: is the cohort representative?"):
     rep = repo.table("cohort_representativeness")
@@ -103,7 +105,7 @@ with st.expander("Population vs cohort: is the cohort representative?"):
     d = rep[rep.dimension == dim].melt(id_vars=["level"], value_vars=["population_share", "cohort_share"], var_name="group", value_name="share")
     d["group"] = d.group.map({"population_share": "Population (50,000)", "cohort_share": "Frozen cohort"})
     fig = px.bar(d, x="level", y="share", color="group", barmode="group", color_discrete_map={"Population (50,000)": ui.C["raw_soft"], "Frozen cohort": ui.C["rec"]})
-    st.plotly_chart(ui.style_fig(fig, f"Cohort mirrors the population by {dims[dim].lower()}", 320, pct_y=True), width="stretch")
+    ui.chart(st, ui.style_fig(fig, f"Cohort mirrors the population by {dims[dim].lower()}", 320, pct_y=True))
     r = R.get("representativeness", {})
     if r:
         st.caption("Total variation distance: " + ", ".join(f"{dims.get(k, k)} {v:.3f}" for k, v in r["tvd"].items()) +

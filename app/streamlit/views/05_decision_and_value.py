@@ -72,8 +72,7 @@ tone, txt = status[stt]
 ui.render(st, f"""<div class="ldr-card" style="display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between">
 <div><div class="ldr-crumb">Recovery value {ui.info('REV')}</div><div style="font-size:2.2rem;font-weight:800;color:{ui.TONES[tone]};letter-spacing:-.02em">
 {fmt_pct(srow.rev, signed=True)}</div><div class="ldr-sub">95% CI {fmt_pct(srow.rev_ci_low, signed=True)} to {fmt_pct(srow.rev_ci_high, signed=True)} · {ui.badge(txt, tone)}</div></div>
-<div style="max-width:560px" class="ldr-sub">Positive REV means the recovered-demand policy had the lower normalized mismatch cost in this scenario.
-Recovered ordering shares {fmt_pct(srow.share_series_rev_positive)} of store-SKUs with a positive individual REV. {ui.esc(ui.ECON_LABEL)}</div></div>""")
+<div style="max-width:560px" class="ldr-sub">Positive REV means the recovered-demand policy had the lower normalized mismatch cost in this scenario. {fmt_pct(srow.share_series_rev_positive)} of store-SKUs have a positive individual REV. {ui.esc(ui.ECON_LABEL)}</div></div>""")
 ui.callout(st, "<b>How to read Regime B.</b> On stockout days, the evaluation demand is the same recovered estimate that feeds the recovered pipeline, "
                "so these values lean optimistic. The controlled known-demand test (Regime A) is in the Scenario Lab.", "warn")
 
@@ -97,8 +96,7 @@ fig.update_xaxes(title="spoilage rate (share of received stock expiring)", tickf
 fig.update_yaxes(title="fill rate (share of demand served)", tickformat=".0%")
 dfill = rr.loc["recovered", "fill_rate"] - rr.loc["raw", "fill_rate"]
 dsp = rr.loc["recovered", "spoilage_rate"] - rr.loc["raw", "spoilage_rate"]
-st.plotly_chart(ui.style_fig(fig, f"At Cu/Co {ratio:g}, recovered ordering changes fill rate by {dfill * 100:+.1f} pp and spoilage by {dsp * 100:+.2f} pp", 420),
-                width="stretch")
+ui.chart(st, ui.style_fig(fig, f"At Cu/Co {ratio:g}, recovered ordering changes fill rate by {dfill * 100:+.1f} pp and spoilage by {dsp * 100:+.2f} pp", 420))
 ui.compares(st, [
     {"label": "Lost-sales rate", "raw": fmt_pct(rr.loc["raw", "lost_sales_rate"]), "rec": fmt_pct(rr.loc["recovered", "lost_sales_rate"]),
      "chip": ui.delta_chip(rr.loc["raw", "lost_sales_rate"], rr.loc["recovered", "lost_sales_rate"], "lower")},
@@ -134,8 +132,7 @@ else:
         fig.update_xaxes(title="day (90–96 = external holdout)", dtick=1)
         fig.update_yaxes(title="units (normalized)")
         tot = res[p]["totals"]
-        tab.plotly_chart(ui.style_fig(fig, f"{ui.PIPE_LABEL[p]}: fill rate {fmt_pct(tot['fill_rate'])}, normalized cost {fmt_num(tot['ntc'])}", 380),
-                         width="stretch")
+        ui.chart(tab, ui.style_fig(fig, f"{ui.PIPE_LABEL[p]}: fill rate {fmt_pct(tot['fill_rate'])}, normalized cost {fmt_num(tot['ntc'])}", 380))
     a, b = res["raw"]["totals"], res["recovered"]["totals"]
     ui.compares(st, [
         {"label": "Lost sales (scored days)", "raw": fmt_num(a["lost"]), "rec": fmt_num(b["lost"]), "chip": ui.delta_chip(a["lost"], b["lost"], "lower", kind="num")},

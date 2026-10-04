@@ -33,8 +33,23 @@ Hugging Face (pinned revision) ──download + SHA-256──▶ dataset folder 
 | `evaluation` | WAPE/WPE/MAE, ρ_DS |
 | `experiments` | registry with strict provenance |
 | `database` | connection (env or Streamlit secrets), migrations, ingestion |
-| `app` | repository (Neon or artifacts), UI helpers, what-if (reuses the research simulator) |
+| `app` | `data` repository (Neon or artifacts), `ui` design system (tokens, cards, charts, tooltips), `story` (narrative derived from the served results), what-if (reuses the research simulator) |
 
 The app contains **no research computation**. The what-if simulator calls `ldr.simulation.simulate`,
 the same validated engine, on one store-SKU and 14 days, and a test asserts that it reproduces the
 research results exactly.
+
+## Application layout (`app/streamlit/`)
+
+`Home.py` is the entry point. It applies the theme, the logo and the live-data status, then routes with
+`st.navigation` to ten views in `views/`, grouped as the decision story runs:
+
+| Section | Views |
+|---|---|
+| Story | 01 Executive Summary · 02 The Problem · 03 Demand Recovery · 04 Forecast Impact · 05 Decision & Value |
+| Decision | 06 Scenario Lab · 07 Where Should We Act? · 08 Decision Room |
+| Evidence | 09 Methodology & Evidence · 10 Audit & Reproducibility |
+
+Every number and every headline is read from the serving tables or the research reports at runtime.
+`ldr.app.story` turns them into sentences, such as the significance counts and bias direction, so the
+narrative cannot drift from the results.

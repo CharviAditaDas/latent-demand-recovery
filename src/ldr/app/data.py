@@ -33,13 +33,29 @@ class Repository:
         self.backend = "neon" if self.url else "artifacts"
 
     # ---------------------------------------------------------------- generic
-    def _sql(self, query: str, params: tuple = ()) -> pd.DataFrame:
+    _conn: dict = {}
+
+    def _connection(self, fresh: bool = False):
+        """One read connection per process (reused across reruns); reopened if Neon closed it."""
         from ldr.database.connection import connect
 
-        with connect(self.url) as conn, conn.cursor() as cur:
-            cur.execute(query, params)
-            cols = [d.name for d in cur.description]
-            return pd.DataFrame(cur.fetchall(), columns=cols)
+        c = Repository._conn.get(self.url)
+        if fresh or c is None or c.closed:
+            c = connect(self.url, autocommit=True)
+            Repository._conn[self.url] = c
+        return c
+
+    def _sql(self, query: str, params: tuple = ()) -> pd.DataFrame:
+        for attempt in (0, 1):
+            try:
+                with self._connection(fresh=attempt == 1).cursor() as cur:
+                    cur.execute(query, params)
+                    cols = [d.name for d in cur.description]
+                    return pd.DataFrame(cur.fetchall(), columns=cols)
+            except Exception:
+                if attempt:
+                    raise
+        raise RuntimeError("unreachable")
 
     def table(self, name: str) -> pd.DataFrame:
         if name not in SMALL_TABLES:

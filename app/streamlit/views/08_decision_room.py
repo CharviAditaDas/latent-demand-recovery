@@ -51,7 +51,7 @@ with c2:
     fig.add_scatter(x=r.date, y=r.observed_sales, name="Recorded sales", line=dict(color=ui.C["raw"], width=1.8))
     cd = r[r.censored]
     fig.add_scatter(x=cd.date, y=cd.observed_sales, mode="markers", name="Stockout day", marker=dict(color=ui.C["warn"], size=7, symbol="diamond"))
-    st.plotly_chart(ui.style_fig(fig, f"{int(r.censored.sum())} of {len(r)} recent days had a stockout", 300), width="stretch")
+    ui.chart(st, ui.style_fig(fig, f"{int(r.censored.sum())} of {len(r)} recent days had a stockout", 300))
 with c3:
     ui.section(st, "3 · Forecast", "Seven-day forecast from day 89")
     g = f[f.origin_day == f.origin_day.max()].sort_values("horizon") if len(f) else f
@@ -59,11 +59,10 @@ with c3:
         x = [f"T+{v}" for v in g.horizon]
         fig = go.Figure()
         for p, fill in (("raw", "rgba(100,116,139,.14)"), ("recovered", "rgba(15,118,110,.14)")):
-            fig.add_scatter(x=x, y=g[f"{p}_q90"], line=dict(width=0), showlegend=False, hoverinfo="skip")
-            fig.add_scatter(x=x, y=g[f"{p}_q10"], fill="tonexty", fillcolor=fill, line=dict(width=0), showlegend=False, hoverinfo="skip")
+            fig.add_scatter(x=x, y=g[f"{p}_q90"], mode="lines", line=dict(width=0), showlegend=False, hoverinfo="skip")
+            fig.add_scatter(x=x, y=g[f"{p}_q10"], fill="tonexty", fillcolor=fill, mode="lines", line=dict(width=0), showlegend=False, hoverinfo="skip")
             fig.add_scatter(x=x, y=g[f"{p}_q50"], name=ui.PIPE_LABEL[p], line=dict(color=ui.PIPE_COLOR[p], width=2.6), mode="lines+markers")
-        st.plotly_chart(ui.style_fig(fig, f"Next-day median: raw {fmt_num(g.raw_q50.iloc[0])} vs recovered {fmt_num(g.recovered_q50.iloc[0])}", 300),
-                        width="stretch")
+        ui.chart(st, ui.style_fig(fig, f"Next-day median: raw {fmt_num(g.raw_q50.iloc[0])} vs recovered {fmt_num(g.recovered_q50.iloc[0])}", 300))
     else:
         ui.empty_state(st, "Forecast data is unavailable for this store-SKU")
 
@@ -140,7 +139,7 @@ fig.add_bar(x=tr.day, y=tr.spoilage, name="Spoilage", marker_color=ui.C["neg"])
 fig.add_scatter(x=tr.day, y=tr.end_on_hand, name="Ending inventory", line=dict(color="#94A3B8", width=2))
 fig.update_layout(barmode="stack")
 fig.update_xaxes(title="external-holdout day", dtick=1)
-st.plotly_chart(ui.style_fig(fig, "What happens over the week with this order", 300), width="stretch")
+ui.chart(st, ui.style_fig(fig, "What happens over the week with this order", 300))
 
 ui.section(st, "10 · Save decision", "Record the decision and its rationale")
 reason = st.text_input("Reason for override (optional)", key="dr_reason")
