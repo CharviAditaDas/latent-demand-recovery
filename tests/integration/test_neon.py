@@ -48,7 +48,15 @@ def test_router_reports_live_neon_backend():
 
     at = AppTest.from_file(str(HOME), default_timeout=180).run()
     assert not at.exception, [e.message for e in at.exception]
-    assert any("Neon PostgreSQL" in m.value for m in at.sidebar.markdown), "sidebar must report the live Neon backend"
+    side = " ".join(m.value for m in at.sidebar.markdown)
+    assert "Live data: Neon PostgreSQL" in side and "served through Neon PostgreSQL" in side, "sidebar must report the live Neon backend"
+    assert "Offline" not in side and "unreachable" not in side
+
+
+def test_repository_status_is_verified_live():
+    from ldr.app.data import Repository
+
+    assert Repository().status() == "neon"
 
 
 def test_hitl_override_persists_with_history():

@@ -47,6 +47,12 @@ Expected size is about 150 MB, well below the 0.5 GB free-plan limit. The raw ho
    DATABASE_URL = "postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require"
    ```
 4. Deploy. Dependencies come from the root `requirements.txt` (application runtime only).
+5. Check the sidebar status, which reports the source the app actually reads from:
+   - **Live data: Neon PostgreSQL**: `DATABASE_URL` is set and a live query succeeded (re-checked at most once a minute).
+   - **Neon PostgreSQL unreachable**: `DATABASE_URL` is set but the database did not answer. Pages that need data show an error; they never silently fall back.
+   - **Offline fallback: committed serving tables**: no `DATABASE_URL` was found. This is intended for local development and CI only. If production shows it, add the secret in step 3 and reboot the app (App → ⋮ → Reboot).
+
+   The application runtime never reads `DATABASE_ADMIN_URL`; a test enforces this.
 
 ## 3. Security
 - `.env`, `.streamlit/secrets.toml` and every credential pattern are git-ignored. Only `.env.example` and `.streamlit/secrets.toml.example` (placeholders) are committed.

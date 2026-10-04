@@ -57,6 +57,26 @@ class Repository:
                     raise
         raise RuntimeError("unreachable")
 
+    _ping: dict = {}
+
+    def status(self) -> str:
+        """Actual runtime source: "neon" (live query succeeded), "neon_unreachable" or "artifacts".
+
+        The result of the live check is reused for 60 s so the sidebar costs at most one round-trip a minute.
+        """
+        if self.backend != "neon":
+            return "artifacts"
+        import time
+
+        ok, at = Repository._ping.get(self.url, (False, 0.0))
+        if time.monotonic() - at > 60:
+            try:
+                ok = bool(self._sql("SELECT 1 AS ok")["ok"].iloc[0] == 1)
+            except Exception:
+                ok = False
+            Repository._ping[self.url] = (ok, time.monotonic())
+        return "neon" if ok else "neon_unreachable"
+
     def table(self, name: str) -> pd.DataFrame:
         if name not in SMALL_TABLES:
             raise ValueError(f"{name} is a large table; use a filtered accessor")

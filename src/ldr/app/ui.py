@@ -232,6 +232,7 @@ div[data-testid="stVerticalBlockBorderWrapper"]{border-radius:14px;}
 .ldr-status{font-size:.74rem;color:var(--muted);border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-top:.4rem;background:#F8FAFC;}
 .ldr-status .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--pos);margin-right:6px;}
 .ldr-status .dot.off{background:var(--warn);}
+.ldr-status .dot.bad{background:var(--neg);}
 @media (max-width:640px){.ldr-kpi .v{font-size:1.5rem;}.ldr-story .cols>div{border-right:none;border-bottom:1px solid var(--border);}}
 </style>
 """
@@ -349,12 +350,19 @@ def answer(st, verdict: str, paragraphs: list[str]) -> None:
                + "".join(f"<p>{p}</p>" for p in paragraphs) + "</div>")
 
 
+STATUS_TEXT = {
+    "neon": ("", "Live data: Neon PostgreSQL", "Validated research outputs served through Neon PostgreSQL."),
+    "neon_unreachable": ("bad", "Neon PostgreSQL unreachable", "DATABASE_URL is set but the database did not respond. Reload in a minute."),
+    "artifacts": ("off", "Offline fallback: committed serving tables",
+                  "DATABASE_URL is not configured, so the identical committed tables are shown. Set it in Streamlit secrets to serve from Neon."),
+}
+
+
 def sidebar_status(st, repo) -> None:
-    if repo.backend == "neon":
-        txt = '<span class="dot"></span>Live data: Neon PostgreSQL'
-    else:
-        txt = '<span class="dot off"></span>Offline data: committed serving tables'
-    st.sidebar.markdown(f'<div class="ldr-status">{txt}<br><span style="opacity:.8">{esc(ECON_LABEL)}</span></div>', unsafe_allow_html=True)
+    """Report the source the app is actually reading from (verified with a live query for Neon)."""
+    dot, head, sub = STATUS_TEXT[repo.status()]
+    st.sidebar.markdown(f'<div class="ldr-status"><span class="dot {dot}"></span><b>{esc(head)}</b><br>{esc(sub)}'
+                        f'<br><span style="opacity:.8">{esc(ECON_LABEL)}</span></div>', unsafe_allow_html=True)
 
 
 # --------------------------------------------------------------------------- selectors

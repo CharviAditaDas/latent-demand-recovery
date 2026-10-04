@@ -2,6 +2,11 @@
 
 All notable changes are recorded here. Dates are ISO-8601.
 
+## 2026-10-05: Production data-source verification
+- Traced the runtime path: the backend is Neon if and only if `DATABASE_URL` is found (env or Streamlit secrets); there is no silent fallback after a failure. The deployed app's "Offline" label was accurate, because the Cloud app had no `DATABASE_URL` secret.
+- The sidebar status is now verified with a live query (`Repository.status()`: neon / neon_unreachable / artifacts) and explains the fallback.
+- New tests: no admin credentials in app runtime code; offline and unreachable status; live status verified. Neon validation passes 18/18 (parity, role privileges).
+
 ## 2026-10-04: App redesign (decision-intelligence UI and data storytelling)
 - New information architecture via `st.navigation`: **Story** (01–05), **Decision** (06–08), **Evidence** (09–10). Views live in `app/streamlit/views/`; `Home.py` remains the entry point.
 - Design system in `ldr.app.ui`: colour tokens (raw = slate, recovered = teal, positive/uncertain/negative), Inter typography, KPI and raw→recovered comparison cards, CSS-only glossary tooltips, empty states, a responsive hero, and HTML chart headlines.
