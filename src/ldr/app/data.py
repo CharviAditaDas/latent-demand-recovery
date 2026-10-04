@@ -85,25 +85,62 @@ class Repository:
         df = df[(df.origin_day == origin_day) & df.material_divergence]
         return df.sort_values("abs_divergence", ascending=False).head(limit)
 
+    def _cached(self, key: str, fn) -> pd.DataFrame:
+        """Static aggregates over serving tables, cached per process (research outputs do not change)."""
+        k = (self.url or "artifacts", key)
+        if k not in Repository._table_cache:
+            Repository._table_cache[k] = fn()
+        return Repository._table_cache[k].copy()
+
     def forecast_divergence_summary(self) -> pd.DataFrame:
-        if self.backend == "neon":
-            return self._sql("""SELECT origin_day, horizon, avg(material_divergence::int) AS share_material,
-                                avg(abs_divergence) AS mean_abs, avg(recovered_q50 - raw_q50) AS mean_signed
+        def neon():
+            return self._sql("""SELECT origin_day, horizon, avg(material_divergence::int)::float8 AS share_material,
+                                avg(abs_divergence)::float8 AS mean_abs, avg(recovered_q50 - raw_q50)::float8 AS mean_signed,
+                                avg(raw_q50)::float8 AS mean_raw_q50, avg(recovered_q50)::float8 AS mean_recovered_q50
                                 FROM forecast_results GROUP BY origin_day, horizon ORDER BY origin_day, horizon""")
-        df = _parquet("forecast_results")
-        g = df.assign(sgn=df.recovered_q50 - df.raw_q50).groupby(["origin_day", "horizon"])
-        return pd.DataFrame({"share_material": g.material_divergence.mean(), "mean_abs": g.abs_divergence.mean(),
-                             "mean_signed": g.sgn.mean()}).reset_index()
+
+        def local():
+            df = _parquet("forecast_results")
+            g = df.assign(sgn=df.recovered_q50 - df.raw_q50).groupby(["origin_day", "horizon"])
+            return pd.DataFrame({"share_material": g.material_divergence.mean(), "mean_abs": g.abs_divergence.mean(),
+                                 "mean_signed": g.sgn.mean(), "mean_raw_q50": g.raw_q50.mean(),
+                                 "mean_recovered_q50": g.recovered_q50.mean()}).reset_index()
+
+        return self._cached("forecast_divergence_summary", neon if self.backend == "neon" else local)
 
     def daily_totals(self) -> pd.DataFrame:
         """Portfolio-level observed vs recovered demand by day (compact aggregate)."""
-        if self.backend == "neon":
-            return self._sql("""SELECT day, date, sum(observed_sales) AS observed, sum(recovered_seasonal) AS recovered,
-                                avg(censored::int) AS censored_share FROM recovery_results GROUP BY day, date ORDER BY day""")
-        df = _parquet("recovery_results")
-        g = df.groupby(["day", "date"])
-        return pd.DataFrame({"observed": g.observed_sales.sum(), "recovered": g.recovered_seasonal.sum(),
-                             "censored_share": g.censored.mean()}).reset_index()
+        def neon():
+            return self._sql("""SELECT day, date, sum(observed_sales)::float8 AS observed, sum(recovered_seasonal)::float8 AS recovered,
+                                avg(censored::int)::float8 AS censored_share FROM recovery_results GROUP BY day, date ORDER BY day""")
+
+        def local():
+            df = _parquet("recovery_results")
+            g = df.groupby(["day", "date"])
+            return pd.DataFrame({"observed": g.observed_sales.sum(), "recovered": g.recovered_seasonal.sum(),
+                                 "censored_share": g.censored.mean()}).reset_index()
+
+        return self._cached("daily_totals", neon if self.backend == "neon" else local)
+
+    def decision_summary(self) -> pd.DataFrame:
+        """Portfolio decision aggregates at the day-89 decision, per cost ratio x shelf life (L = 1)."""
+        cols = ["recommended_order_raw", "recommended_order_recovered", "forecast_q50_raw", "forecast_q50_recovered",
+                "on_hand_raw", "on_hand_recovered"]
+
+        def neon():
+            sums = ", ".join(f"sum({c})::float8 AS {c}" for c in cols)
+            return self._sql(f"""SELECT cost_ratio, shelf_life, {sums}, avg(material_order_change::int)::float8 AS share_material_order_change,
+                                 count(*) AS n FROM decision_recommendations GROUP BY cost_ratio, shelf_life ORDER BY cost_ratio, shelf_life""")
+
+        def local():
+            df = _parquet("decision_recommendations")
+            g = df.groupby(["cost_ratio", "shelf_life"])
+            out = g[cols].sum()
+            out["share_material_order_change"] = g.material_order_change.mean()
+            out["n"] = g.size()
+            return out.reset_index()
+
+        return self._cached("decision_summary", neon if self.backend == "neon" else local)
 
     # ---------------------------------------------------------------- HITL writes
     def save_manager_decision(self, row: dict) -> int | None:

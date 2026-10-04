@@ -1,0 +1,134 @@
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
+
+import plotly.graph_objects as go  # noqa: E402
+import streamlit as st  # noqa: E402
+
+from ldr.app import ui  # noqa: E402
+from ldr.app.data import Repository  # noqa: E402
+from ldr.app.ui import fmt_pct  # noqa: E402
+from ldr.recovery.conformal import CONFIDENCE_EXPLANATION  # noqa: E402
+
+repo = Repository()
+meta = repo.metadata()
+df = (repo.table("store_skus").merge(repo.table("stores"), on="store_id").merge(repo.table("skus"), on="product_id")
+      .merge(repo.table("portfolio_indicators"), on=["store_id", "product_id"]))
+FLAGS = {"flag_stockout_exposure": "Stockout exposure", "flag_recovered_gt_observed": "Recovered > observed demand",
+         "flag_material_divergence": "Material forecast divergence", "flag_order_change": "Order changes materially",
+         "flag_outcome_change": "Simulated outcome changes"}
+
+ui.page_header(st, "Decision", "07", "Where Should We Act?", "Which store-SKUs should a manager look at first?",
+               "Prioritisation uses explicit evidence flags and a rule-based decision risk. There is no composite score. "
+               f"Economic impact refers to the reference scenario ({ui.esc(meta.get('default_scenario', ''))}).", crumb="Portfolio")
+
+with st.container(border=True):
+    ui.render(st, '<div class="ldr-crumb" style="margin-bottom:0">Refine the portfolio</div>')
+    a, b, c, d = st.columns(4)
+    f = df.copy()
+    for col, (field, label) in zip((a, b, c, d), (("city_id", "City"), ("first_category_id", "Category"), ("volume_tier", "Volume tier"),
+                                                  ("stockout_tier", "Stockout intensity"))):
+        chosen = col.multiselect(label, sorted(df[field].dropna().unique().tolist()), key=f"pf_{field}")
+        if chosen:
+            f = f[f[field].isin(chosen)]
+    a, b, c, d = st.columns(4)
+    for col, (field, label) in zip((a, b), (("recovery_confidence", "Recovery confidence"), ("dri_level", "Decision risk"))):
+        chosen = col.multiselect(label, sorted(df[field].dropna().unique().tolist()), key=f"pf_{field}")
+        if chosen:
+            f = f[f[field].isin(chosen)]
+    min_flags = c.select_slider("Minimum evidence flags", [0, 1, 2, 3, 4, 5], value=0, key="pf_flags",
+                                help="Number of the five evidence flags present. This is a count of evidence, not a score.")
+    f = f[f.opportunity_flags >= min_flags]
+    impact = d.selectbox("Economic impact", ["Any", "Recovered policy better (REV > 0)", "Raw policy better (REV < 0)"], key="pf_impact")
+    if impact.startswith("Recovered"):
+        f = f[f.default_rev > 0]
+    elif impact.startswith("Raw"):
+        f = f[f.default_rev < 0]
+    t1, t2, _ = st.columns([1, 1, 2])
+    if t1.toggle("Material forecast divergence only", key="pf_div"):
+        f = f[f.flag_material_divergence.astype(bool)]
+    if t2.toggle("Order change only", key="pf_ord"):
+        f = f[f.flag_order_change.astype(bool)]
+
+if not len(f):
+    ui.empty_state(st, "No store-SKU meets the current filters", "Relax a filter to widen the view.")
+    st.stop()
+
+ui.kpis(st, [
+    {"label": "Store-SKUs in view", "value": f"{len(f):,}", "tone": "neutral", "meaning": f"of {len(df):,} in the frozen cohort."},
+    {"label": "High decision risk", "value": f"{(f.dri_level == 'HIGH').sum():,}", "tone": "neg", "term": "Decision Risk",
+     "meaning": "Two or more risk drivers, or a major order change. Review before acting."},
+    {"label": "With ≥ 1 evidence flag", "value": f"{(f.opportunity_flags > 0).sum():,}", "tone": "warn",
+     "meaning": "At least one sign that recovery matters for this item."},
+    {"label": "Recovered policy better", "value": fmt_pct((f.default_rev > 0).mean()), "tone": "pos", "term": "REV",
+     "meaning": "Share with a positive individual REV in the reference scenario."},
+])
+
+ui.section(st, "Opportunity map", "Where do the opportunities concentrate?")
+cl, cr = st.columns([1.6, 1], gap="large")
+with cl:
+    agg = (f.assign(opp=(f.opportunity_flags > 0).astype(int)).groupby(["city_id", "first_category_id"])
+           .agg(n=("store_id", "size"), opp=("opp", "sum")).reset_index())
+    piv = agg.pivot_table(index="city_id", columns="first_category_id", values="opp", fill_value=0)
+    fig = go.Figure(go.Heatmap(z=piv.values, x=[f"cat {c}" for c in piv.columns], y=[f"city {c}" for c in piv.index],
+                               colorscale=[[0, "#F8FAFC"], [0.25, "#CCFBF1"], [1, "#0F766E"]], colorbar=dict(title="SKUs", thickness=10),
+                               hovertemplate="%{y} · %{x}<br>%{z} store-SKUs with ≥1 flag<extra></extra>"))
+    top = agg.sort_values("opp", ascending=False).iloc[0]
+    st.plotly_chart(ui.style_fig(fig, f"Largest concentration: city {top.city_id}, category {top.first_category_id} ({int(top.opp)} store-SKUs)", 420,
+                                 legend_top=False), width="stretch")
+with cr:
+    cnt = {lab: int(f[k].astype(bool).sum()) for k, lab in FLAGS.items()}
+    fig = go.Figure(go.Bar(x=list(cnt.values()), y=list(cnt.keys()), orientation="h", marker_color=ui.C["rec"],
+                           text=[f"{v:,}" for v in cnt.values()], textposition="outside"))
+    fig.update_yaxes(autorange="reversed")
+    fig.update_xaxes(visible=False)
+    st.plotly_chart(ui.style_fig(fig, "Which evidence is most common?", 420, legend_top=False), width="stretch")
+
+ui.section(st, "Prioritised store-SKUs", "Select a row to see the drill-down",
+           "Sorted by number of evidence flags, then decision risk. Every flag is shown; nothing is hidden in a score.")
+order = {"HIGH": 0, "MEDIUM": 1, "LOW": 2}
+tbl = f.assign(_r=f.dri_level.map(order)).sort_values(["opportunity_flags", "_r", "default_rev"], ascending=[False, True, False])
+view = tbl[["store_id", "product_id", "city_id", "first_category_id", "volume_tier", "stockout_tier", "dvs", "recovery_confidence", "dri_level",
+            "opportunity_flags", *FLAGS, "default_rev"]].reset_index(drop=True)
+event = st.dataframe(
+    view, hide_index=True, width="stretch", height=380, on_select="rerun", selection_mode="single-row", key="pf_table",
+    column_config={"store_id": "Store", "product_id": "SKU", "city_id": "City", "first_category_id": "Category", "volume_tier": "Volume",
+                   "stockout_tier": "Stockouts", "dvs": st.column_config.ProgressColumn("Visibility (DVS)", min_value=0, max_value=100, format="%.0f"),
+                   "recovery_confidence": "Confidence", "dri_level": "Decision risk", "opportunity_flags": st.column_config.NumberColumn("Flags", format="%d"),
+                   **{k: st.column_config.CheckboxColumn(v) for k, v in FLAGS.items()},
+                   "default_rev": st.column_config.NumberColumn("REV (reference)", format="percent")})
+st.download_button("Download filtered portfolio (CSV)", tbl.drop(columns="_r").to_csv(index=False), "portfolio.csv", "text/csv")
+
+rows = event.selection.rows if event and hasattr(event, "selection") else []
+if rows:
+    pick = view.iloc[rows[0]]
+    st.session_state["sel_store"], st.session_state["sel_product"] = int(pick.store_id), int(pick.product_id)
+cur = (st.session_state.get("sel_store"), st.session_state.get("sel_product"))
+sel = f[(f.store_id == cur[0]) & (f.product_id == cur[1])]
+item = sel.iloc[0] if len(sel) else tbl.iloc[0]
+
+ui.section(st, "Store-SKU drill-down", f"Store {int(item.store_id)} · SKU {int(item.product_id)}", "")
+present = [lab for k, lab in FLAGS.items() if bool(item[k])]
+gap = item.recovery_gap_share
+what = (f"{item.stockout_tier} stockout intensity with demand visibility {item.dvs:.0f}/100; recovered demand is "
+        f"{fmt_pct(gap, signed=True)} versus recorded sales.")
+why = (("Evidence present: " + ", ".join(present) + ". ") if present else "No evidence flag is present. ") + \
+      f"Recovery confidence {item.recovery_confidence.replace('_', ' ').lower()}: {CONFIDENCE_EXPLANATION.get(item.recovery_confidence, '')}"
+impact_txt = (f"Reference-scenario REV {fmt_pct(item.default_rev, signed=True)}: the "
+              f"{'recovered' if item.default_rev > 0 else 'raw'} policy has the lower normalized cost for this item. "
+              f"Order changes by {fmt_pct(item.order_change_rel)} between signals.")
+dec = {"HIGH": "Review before accepting the recommendation; drivers: ", "MEDIUM": "Check the single risk driver: ",
+       "LOW": "Recommendation is stable across signals; low review priority. Drivers: "}.get(item.dri_level, "") + item.dri_drivers + "."
+ui.render(st, f"""<div class="ldr-grid two">
+<div class="ldr-card"><div class="ldr-crumb">What is happening</div><div class="ldr-sub" style="color:#334155">{ui.esc(what)}</div></div>
+<div class="ldr-card"><div class="ldr-crumb">Why</div><div class="ldr-sub" style="color:#334155">{ui.esc(why)}</div></div>
+<div class="ldr-card"><div class="ldr-crumb">Business impact</div><div class="ldr-sub" style="color:#334155">{ui.esc(impact_txt)}</div></div>
+<div class="ldr-card"><div class="ldr-crumb">Decision · risk {ui.badge(item.dri_level, ui.RISK_TONE.get(item.dri_level, 'neutral'))}</div>
+<div class="ldr-sub" style="color:#334155">{ui.esc(dec)}</div></div></div>""")
+if st.button("Open in Decision Room", type="primary", icon=":material/arrow_forward:", key="pf_open"):
+    st.session_state["sel_store"], st.session_state["sel_product"] = int(item.store_id), int(item.product_id)
+    try:
+        st.switch_page("views/08_decision_room.py")
+    except Exception:
+        st.info("Open 08 Decision Room from the navigation; this store-SKU is pre-selected.")

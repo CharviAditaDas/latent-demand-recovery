@@ -10,7 +10,8 @@ from ldr.utils.paths import REPO_ROOT
 
 LIVE = os.environ.get("LDR_NEON_TESTS") == "1" and bool(database_url())
 pytestmark = pytest.mark.skipif(not LIVE, reason="live Neon tests disabled (set LDR_NEON_TESTS=1 with DATABASE_URL in .env)")
-PAGES = [REPO_ROOT / "app" / "streamlit" / "Home.py", *sorted((REPO_ROOT / "app" / "streamlit" / "pages").glob("*.py"))]
+HOME = REPO_ROOT / "app" / "streamlit" / "Home.py"
+PAGES = sorted((REPO_ROOT / "app" / "streamlit" / "views").glob("*.py"))
 
 
 def test_validation_report_passes():
@@ -40,15 +41,22 @@ def test_pages_render_from_neon(page):
 
     at = AppTest.from_file(str(page), default_timeout=180).run()
     assert not at.exception, [e.message for e in at.exception]
-    assert any("Neon" in s.value for s in at.sidebar.success), "page must report the Neon backend"
+
+
+def test_router_reports_live_neon_backend():
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_file(str(HOME), default_timeout=180).run()
+    assert not at.exception, [e.message for e in at.exception]
+    assert any("Neon PostgreSQL" in m.value for m in at.sidebar.markdown), "sidebar must report the live Neon backend"
 
 
 def test_hitl_override_persists_with_history():
     """End-to-end: the Inventory Decision page saves an override through the app role. Then verify and clean up."""
     from streamlit.testing.v1 import AppTest
 
-    at = AppTest.from_file(str(PAGES[0].parent / "pages" / "5_Inventory_Decision.py"), default_timeout=180).run()
-    at.radio[1].set_value("Custom").run() if len(at.radio) > 1 and "Custom" in at.radio[1].options else None
+    at = AppTest.from_file(str(HOME.parent / "views" / "08_decision_room.py"), default_timeout=180).run()
+    at.radio(key="dr_choice").set_value("+10%").run()
     at.text_input[0].input("[integration test] override").run()
     save = [b for b in at.button if "Save manager decision" in b.label][0]
     save.click().run()
