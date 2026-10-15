@@ -1,4 +1,4 @@
-# Reproducibility
+# DemandLens — Reproducibility
 
 ## Principles
 1. GitHub `main` is the source of truth for code, configuration, documentation, schemas, manifests and compact results.

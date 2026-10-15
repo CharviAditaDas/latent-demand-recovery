@@ -1,5 +1,5 @@
 application:
-  name: "Latent Demand Recovery — Decision Support"
+  name: "DemandLens — Demand Recovery & Inventory Decision Intelligence"
   mode: research                  # research | decision_support
   database_url_env: DATABASE_URL  # read from env / Streamlit secrets; never hard-coded
   pages:

@@ -1,6 +1,6 @@
-# Design Project: Results So Far
+# DemandLens — Design Project: Results So Far
 
-**From Censored Sales to Better Orders**
+**DemandLens — Demand Recovery & Inventory Decision Intelligence** (research title: *From Censored Sales to Better Orders*)
 Charvi Adita Das · Supervisor: Prof. Suyash Shukla · Status: data, cohort, demand recovery and forecast testing complete
 The full evidence for every number is in `docs/results_to_model_testing.md`.
 

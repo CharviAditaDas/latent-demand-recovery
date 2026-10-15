@@ -1,4 +1,4 @@
-# Computation and Laptop Thermal-Safety Policy
+# DemandLens — Computation and Laptop Thermal-Safety Policy
 
 This is a hard requirement. Laptop safety takes precedence over finishing any computation.
 

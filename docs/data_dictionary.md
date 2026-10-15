@@ -1,4 +1,4 @@
-# Data Dictionary: FreshRetailNet-50K v1.0 (revision 01a4be63…)
+# DemandLens — Data Dictionary: FreshRetailNet-50K v1.0 (revision 01a4be63…)
 
 Verified by `scripts/verify_dataset.py` and `scripts/profile_dataset.py`; see
 `artifacts/reports/data_quality/data_quality_report.md`. "Future use" means the field's value on a

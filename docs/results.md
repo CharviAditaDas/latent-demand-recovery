@@ -1,4 +1,4 @@
-# Results: From Censored Sales to Better Orders
+# DemandLens Results: From Censored Sales to Better Orders
 
 Generated 2026-09-30 from committed artifacts (cohort **COH-5000-7f0b57bf**,
 recovery method **seasonal_profile**). Every economic figure is **normalized, relative, counterfactual and

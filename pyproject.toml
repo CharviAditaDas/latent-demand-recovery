@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ldr"
 version = "0.2.0"
-description = "Latent demand recovery for perishable retail inventory decisions (FreshRetailNet-50K)"
+description = "DemandLens: latent demand recovery and perishable inventory decision analytics (FreshRetailNet-50K)"
 requires-python = ">=3.11"
 authors = [{ name = "Charvi Adita Das" }]
 

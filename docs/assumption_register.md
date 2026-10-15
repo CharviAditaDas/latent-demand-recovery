@@ -1,4 +1,4 @@
-# Assumption Register (v2, 2026-10-01)
+# DemandLens — Assumption Register (v2, 2026-10-01)
 
 **Class:** A = data-derived fact · B = literature/methodology-supported · C = explicit simulation assumption · D = unresolved.
 **Status:**

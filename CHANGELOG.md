@@ -2,6 +2,11 @@
 
 All notable changes are recorded here. Dates are ISO-8601.
 
+## 2026-10-15: DemandLens display name and evidence pack
+- Human-facing project name is now **DemandLens — Demand Recovery & Inventory Decision Intelligence** (README, Streamlit page title, logo and hero, report and documentation titles, application config, citation).
+- Unchanged by design: repository `CharviAditaDas/latent-demand-recovery`, Python package `ldr`, experiment and cohort IDs, Neon project and table names, dataset names, research results and methodology. The committed PDFs keep their original title until regenerated.
+- Added `docs/resume_evidence_pack.md`: every quantitative result from data through business value, traced to committed artifacts and cross-checked against Neon.
+
 ## 2026-10-05: Production data-source verification
 - Traced the runtime path: the backend is Neon if and only if `DATABASE_URL` is found (env or Streamlit secrets); there is no silent fallback after a failure. The deployed app's "Offline" label was accurate, because the Cloud app had no `DATABASE_URL` secret.
 - The sidebar status is now verified with a live query (`Repository.status()`: neon / neon_unreachable / artifacts) and explains the fallback.

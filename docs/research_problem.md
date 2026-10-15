@@ -1,4 +1,4 @@
-# Research Problem
+# DemandLens — Research Problem
 
 ## Context
 

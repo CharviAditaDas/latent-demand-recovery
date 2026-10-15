@@ -1,4 +1,4 @@
-# Experiment Registry Specification
+# DemandLens — Experiment Registry Specification
 
 Every result in this repository must be traceable to a registry record. There are **no
 results without metadata**.

@@ -19,6 +19,6 @@ decoupling-score (ρ_DS) definition.
 
 ## This project
 
-Das, C. A. (2026). *From Censored Sales to Better Orders: Quantifying the Business Value of
+Das, C. A. (2026). *DemandLens — From Censored Sales to Better Orders: Quantifying the Business Value of
 Latent Demand Recovery in Perishable Retail Inventory Decisions.* Design Project, BITS Pilani,
 Dubai Campus. Supervisor: Prof. Suyash Shukla.

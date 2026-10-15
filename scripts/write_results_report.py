@@ -108,7 +108,7 @@ def main() -> None:
         f.write(json.dumps(final, indent=2, default=float) + "\n")
     f3 = {c: (lambda v: pct(v, True) if isinstance(v, float) else str(v)) for c in ("1.0", "0.25", "0.5", "2.0", "4.0")}
     text = f"""
-# Results: From Censored Sales to Better Orders
+# DemandLens Results: From Censored Sales to Better Orders
 
 Generated {datetime.now(timezone.utc).date()} from committed artifacts (cohort **{cm['cohort_id']}**,
 recovery method **{sel}**). Every economic figure is **normalized, relative, counterfactual and

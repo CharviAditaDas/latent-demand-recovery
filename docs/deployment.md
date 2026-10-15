@@ -1,4 +1,4 @@
-# Deployment: GitHub → Streamlit Community Cloud → Neon PostgreSQL (free tiers only)
+# DemandLens — Deployment: GitHub → Streamlit Community Cloud → Neon PostgreSQL (free tiers only)
 
 ```
 Research engine (local/remote) → validated artifacts (artifacts/app/*.parquet, committed)

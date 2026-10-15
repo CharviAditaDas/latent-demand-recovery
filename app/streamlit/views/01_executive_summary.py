@@ -17,7 +17,7 @@ F = S.collect(repo, R)
 
 ui.hero(
     st,
-    kicker="Perishable retail · decision intelligence",
+    kicker="DemandLens · Demand recovery & inventory decision intelligence",
     title="From censored sales to better orders",
     question_html="Can recovering demand <em>hidden by stockouts</em> improve replenishment decisions and create measurable business value in perishable retail?",
     journey=[("Observed sales", "raw"), ("Hidden demand", "raw"), ("Recovery", "rec"), ("Forecast", "rec"), ("Replenishment", "rec"),

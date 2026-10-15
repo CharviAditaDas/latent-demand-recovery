@@ -1,6 +1,6 @@
-# Results Through Model Testing
+# DemandLens — Results Through Model Testing
 
-**Project:** From Censored Sales to Better Orders: Quantifying the Business Value of Latent Demand Recovery in Perishable Retail Inventory Decisions
+**Project:** DemandLens — Demand Recovery & Inventory Decision Intelligence. Research title: From Censored Sales to Better Orders: Quantifying the Business Value of Latent Demand Recovery in Perishable Retail Inventory Decisions
 **Scope:** from the start of the project through demand recovery and forecast testing. Inventory decisions, the perishable simulation and business value are later stages. They are deliberately excluded here and reported separately.
 **Evidence base:** committed, validated artifacts on `main`. Every number below was read from them; nothing was re-estimated (see the provenance note at the end).
 

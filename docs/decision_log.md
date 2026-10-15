@@ -1,4 +1,4 @@
-# Decision Log
+# DemandLens — Decision Log
 
 **Status legend:**
 - `APPROVED (owner, date)`: decided by the project owner.

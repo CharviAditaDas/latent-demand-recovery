@@ -1,4 +1,4 @@
-# Research Questions (FROZEN, owner directive 2026-10-01)
+# DemandLens — Research Questions (FROZEN, owner directive 2026-10-01)
 
 ## Primary research question
 

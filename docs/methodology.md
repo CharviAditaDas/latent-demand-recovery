@@ -1,4 +1,4 @@
-# Methodology Specification: Version 2 (FROZEN)
+# DemandLens — Methodology Specification: Version 2 (FROZEN)
 
 **Authority:** the project owner's master execution directive of **2026-10-01**. It supersedes v1
 (2026-09-26), which remains in git history. Owner decisions are marked **[OWNER]**.

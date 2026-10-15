@@ -1,6 +1,9 @@
-# From Censored Sales to Better Orders
+# DemandLens — Demand Recovery & Inventory Decision Intelligence
 
-**Quantifying the Business Value of Latent Demand Recovery in Perishable Retail Inventory Decisions**
+*Latent Demand Recovery & Perishable Inventory Decision Analytics*
+
+**Research title:** From Censored Sales to Better Orders: Quantifying the Business Value of Latent
+Demand Recovery in Perishable Retail Inventory Decisions
 
 | | |
 |---|---|
@@ -8,7 +11,7 @@
 | Institution | BITS Pilani, Dubai Campus: 3rd year, 1st semester Design Project |
 | Supervisor | Prof. Suyash Shukla |
 | Dataset | FreshRetailNet-50K v1.0 (Wang et al., arXiv:2505.16319; CC BY 4.0), revision `01a4be637d72261d180f14a96c3c1aec8c0c1e1e` |
-| Repository | private; `main` is the source of truth |
+| Repository | `CharviAditaDas/latent-demand-recovery` (private; `main` is the source of truth). DemandLens is the display name; the repository, the `ldr` package, experiment/cohort IDs, the Neon project and table names keep their technical identifiers. |
 
 > **Primary question.** Does latent-demand recovery from censored retail sales change replenishment
 > decisions and create measurable business value in perishable retail inventory?
@@ -22,6 +25,7 @@ FreshRetailNet-50K ─▶ population profiling ─▶ frozen cohort (automated, 
 ```
 
 Results are in **[docs/results.md](docs/results.md)**: RQ1–RQ5, including negative and null findings.
+A verified, source-traced summary of every result is in **[docs/resume_evidence_pack.md](docs/resume_evidence_pack.md)**.
 All economics are *normalized, relative, counterfactual and scenario-based* and never AED/USD.
 
 ## Status

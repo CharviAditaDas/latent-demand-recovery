@@ -1,4 +1,4 @@
-# Validation Rules
+# DemandLens — Validation Rules
 
 Checks that must pass at each phase gate. Tests live in `tests/<category>/`.
 Targeted tests run during development, and broader suites run at phase boundaries.

@@ -1,4 +1,4 @@
-# Architecture
+# DemandLens — Architecture
 
 ```
 Hugging Face (pinned revision) ──download + SHA-256──▶ dataset folder (laptop, authorized) / remote temp

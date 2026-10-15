@@ -1,4 +1,4 @@
-# Research Log
+# DemandLens — Research Log
 
 Chronological, concise. Newest entries at the bottom.
 

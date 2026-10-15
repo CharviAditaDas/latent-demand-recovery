@@ -1,4 +1,4 @@
-"""From Censored Sales to Better Orders: decision-intelligence application (router).
+"""DemandLens — Demand Recovery & Inventory Decision Intelligence: decision-support application (router).
 
 Run locally:  streamlit run app/streamlit/Home.py
 Streamlit Community Cloud: main file path = app/streamlit/Home.py
@@ -19,7 +19,7 @@ import streamlit as st  # noqa: E402
 from ldr.app import ui  # noqa: E402
 from ldr.app.data import Repository  # noqa: E402
 
-st.set_page_config(page_title="From Censored Sales to Better Orders", page_icon=str(HERE / "assets" / "icon.svg"),
+st.set_page_config(page_title="DemandLens — Demand Recovery & Inventory Decision Intelligence", page_icon=str(HERE / "assets" / "icon.svg"),
                    layout="wide", initial_sidebar_state="auto")
 ui.inject_theme(st)
 st.logo(str(HERE / "assets" / "logo.svg"), size="large", icon_image=str(HERE / "assets" / "icon.svg"))
