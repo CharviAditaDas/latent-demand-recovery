@@ -21,7 +21,7 @@ ui.page_header(st, "Evidence", "10", "Audit & Reproducibility", "Can the analysi
 n_clean = int(er.clean.astype(bool).sum())
 n_sup = int((er.status == "superseded").sum())
 ui.kpis(st, [
-    {"label": "Experiment runs", "value": f"{len(er)}", "tone": "rec", "meaning": f"{n_clean} recorded clean (code identical to the commit), {n_sup} superseded."},
+    {"label": "Experiment runs", "value": f"{len(er)}", "tone": "rec", "meaning": f"{n_clean} recorded clean (code identical to the commit), {len(er) - n_clean} legacy record without a provenance check, {n_sup} superseded (not used for any result)."},
     {"label": "Model versions", "value": f"{len(mv)}", "tone": "neutral", "meaning": "Recovery checkpoints and content-hashed forecast models."},
     {"label": "Dataset", "value": "Pinned", "tone": "pos", "meaning": "Fixed Hugging Face revision; SHA-256 verified before every run."},
 ])
@@ -73,7 +73,7 @@ with st.expander("Model versions (content hashes)"):
 ui.section(st, "Decision history", "Manager decisions recorded in the Decision Room")
 md = repo.manager_decisions()
 if len(md):
-    st.dataframe(md[["created_at", "store_id", "product_id", "cost_ratio", "shelf_life", "pipeline", "recommended_order", "override_order",
+    st.dataframe(md.assign(reason=md.reason.fillna("—"))[["created_at", "store_id", "product_id", "cost_ratio", "shelf_life", "pipeline", "recommended_order", "override_order",
                      "simulated_ntc", "recommended_ntc", "reason"]], hide_index=True, width="stretch", column_config={
         "created_at": "Saved (UTC)", "store_id": "Store", "product_id": "SKU", "cost_ratio": "Cu/Co", "shelf_life": "Shelf life", "pipeline": "Signal",
         "recommended_order": st.column_config.NumberColumn("Recommended", format="%.2f"), "override_order": st.column_config.NumberColumn("Decided", format="%.2f"),
