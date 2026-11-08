@@ -54,8 +54,8 @@ with step(3, "Cohort", f"{cm.get('n_series', 0):,} complete store-SKUs ({ui.esc(
                        "Size chosen by a predefined representativeness rule."):
     rep = R.get("representativeness", {})
     if rep:
-        st.dataframe(pd.DataFrame([{"Dimension": k, "Total variation distance": v} for k, v in rep["tvd"].items()] +
-                                  [{"Dimension": k, "Standardized mean difference": v} for k, v in rep["smd"].items()]), hide_index=True, width="stretch")
+        st.dataframe(pd.DataFrame([{"Check": "Total variation distance", "Dimension": k, "Value": round(v, 4)} for k, v in rep["tvd"].items()] +
+                                  [{"Check": "Standardized mean difference", "Dimension": k, "Value": round(v, 4)} for k, v in rep["smd"].items()]), hide_index=True, width="stretch")
 
 lib = R.get("recovery", {}).get("masking_library", {})
 with step(4, "Censoring & masking", "True demand during real stockouts is unobservable, so recovery is validated by hiding demand that was observed. Hiding "
