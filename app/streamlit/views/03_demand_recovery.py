@@ -122,7 +122,7 @@ else:
     cdays = d[d.censored]
     fig.add_scatter(x=cdays.date, y=cdays.observed_sales, mode="markers", name="Stockout day", marker=dict(color=ui.C["warn"], size=7, symbol="diamond"))
     fig.update_yaxes(title="daily demand (normalized units)")
-    ui.chart(st, ui.style_fig(fig, f"Store {store} · SKU {prod}: recovery fills the gaps left by {int(d.censored.sum())} stockout days", 400))
+    ui.chart(st, ui.style_fig(fig, f"Store {store} · SKU {prod}: recovery fills the gaps left by {int(d.censored.sum())} stockout days across the {len(d)}-day record", 400))
     conf = row.recovery_confidence
     ui.render(st, f"""<div class="ldr-grid"><div class="ldr-card"><div class="ldr-crumb">Recovery confidence</div>
     <div style="margin:.3rem 0 .45rem">{ui.badge(conf.replace('_', ' '), ui.CONF_TONE.get(conf, 'neutral'))}</div>
