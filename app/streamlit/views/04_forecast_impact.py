@@ -39,7 +39,7 @@ h = fr[(fr.segment == seg) & (fr.breakdown == "overall") & fr.horizon.notna()].c
 h["horizon"] = h.horizon.astype(int)
 hr, hc = h[h.pipeline == "raw"].sort_values("horizon"), h[h.pipeline == "recovered"].sort_values("horizon")
 under_all = bool((hr.wpe < 0).all()) if len(hr) else False
-t_bias = (f"Raw forecasts under-predict at all 7 horizons; recovered bias stays within ±{hc.wpe.abs().max():.0%}" if under_all and len(hc)
+t_bias = (f"Raw forecasts under-predict at all 7 horizons; recovered bias stays within ±{hc.wpe.abs().max() * 100:.1f}%" if under_all and len(hc)
           else "How does forecast bias behave across the 7-day horizon?")
 better_h = int((hc.wape.values < hr.wape.values).sum()) if len(hr) == len(hc) else 0
 t_err = f"Recovered demand lowers forecast error at {better_h} of {len(hc)} horizons" if len(hc) else "Forecast error across the horizon"
@@ -112,9 +112,17 @@ with st.expander("Accuracy by volume tier and stockout intensity"):
         st.dataframe(t, hide_index=True, width="stretch", column_config={k: st.column_config.NumberColumn(format="percent") for k in t.columns[2:]})
 
 reduced = abs(c.wpe) < abs(r.wpe)
+if r.wpe < 0 and reduced and abs(c.wpe) <= abs(r.wpe) / 2:
+    bias_txt = "removes most of the systematic under-forecast"
+elif r.wpe < 0 and reduced:
+    bias_txt = "reduces the systematic under-forecast" + (" but tips into over-forecasting" if c.wpe > 0 else "")
+elif c.wpe > 0 and abs(c.wpe) > abs(r.wpe):
+    bias_txt = "over-forecasts in this period, so absolute bias increases"
+else:
+    bias_txt = "does not reduce forecast bias in this period"
 dw = c.wape - r.wape
 ui.story(st,
-         insight=f"Recovered demand {'removes most of the' if reduced else 'does not remove the'} systematic under-forecast "
+         insight=f"Recovered demand {bias_txt} "
                  f"({fmt_pct(r.wpe, signed=True)} → {fmt_pct(c.wpe, signed=True)}), while overall error is "
                  f"{'essentially unchanged' if abs(dw) <= .005 else ('lower' if dw < 0 else 'slightly higher')} ({fmt_pct(r.wape)} → {fmt_pct(c.wape)}).",
          evidence="Identical models, features, seeds and origins; only stockout-free target days are scored.",
