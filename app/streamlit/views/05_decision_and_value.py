@@ -43,6 +43,8 @@ ui.section(st, "From signal to value", "How each link in the chain changes",
 ui.legend(st)
 dsum = repo.decision_summary()
 dd = dsum[(dsum.cost_ratio == ratio) & (dsum.shelf_life == shelf)]
+snap = "" if window == "external" and lead == 1 else (
+    " Reference snapshot for the day-89 decision with next-day delivery; not recomputed for the selected window or lead time.")
 fds = repo.forecast_divergence_summary()
 f1 = fds[(fds.origin_day == fds.origin_day.max()) & (fds.horizon == 1)]
 items = [{"label": "1 · Demand signal", "raw": fmt_num(ss.observed_total_0_89.sum(), 0), "rec": fmt_num(ss.recovered_total_0_89.sum(), 0),
@@ -51,12 +53,12 @@ items = [{"label": "1 · Demand signal", "raw": fmt_num(ss.observed_total_0_89.s
 if len(f1):
     items.append({"label": "2 · Next-day forecast", "raw": fmt_num(f1.mean_raw_q50.iloc[0], 3), "rec": fmt_num(f1.mean_recovered_q50.iloc[0], 3),
                   "chip": ui.delta_chip(f1.mean_raw_q50.iloc[0], f1.mean_recovered_q50.iloc[0], None, kind="num", digits=3),
-                  "meaning": "Mean median forecast per store-SKU for the first external day."})
+                  "meaning": "Mean median forecast per store-SKU for the first external day." + snap})
 if len(dd):
     dd = dd.iloc[0]
     items.append({"label": "3 · Recommended order", "raw": fmt_num(dd.recommended_order_raw, 0), "rec": fmt_num(dd.recommended_order_recovered, 0),
-                  "chip": f'<span class="ldr-chip c-rec">{fmt_pct(dd.share_material_order_change)} changed</span>',
-                  "meaning": "Total units ordered on day 89 across the cohort (next-day delivery)."})
+                  "chip": f'<span class="ldr-chip c-rec">{fmt_pct(dd.share_material_order_change)} of day-89 orders changed</span>',
+                  "meaning": "Total units ordered on day 89 across the cohort (next-day delivery)." + snap})
 items += [
     {"label": "4 · Fill rate", "raw": fmt_pct(rr.loc["raw", "fill_rate"]), "rec": fmt_pct(rr.loc["recovered", "fill_rate"]), "term": "Fill rate",
      "chip": ui.delta_chip(rr.loc["raw", "fill_rate"], rr.loc["recovered", "fill_rate"], "higher"), "meaning": "Share of demand served from stock."},
