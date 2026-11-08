@@ -47,7 +47,7 @@ ui.kpis(st, [
     {"label": "Store-SKUs analysed", "value": f"{F['n_series']:,}", "tone": "neutral",
      "meaning": "An automatically selected, representative cohort; the full population was profiled first."},
     {"label": "Days with a stockout", "value": fmt_pct(F["censored_share"]), "tone": "warn", "term": "Censoring",
-     "meaning": "On these days recorded sales stop at available stock, so demand is understated."},
+     "meaning": "Cohort store-SKU-days 0–89. On these days recorded sales stop at available stock, so demand is understated."},
     {"label": "Demand visibility", "value": f"{F['mean_dvs']:.1f}", "tone": "raw", "term": "DVS",
      "meaning": "Average share of trading hours in stock (0–100). The rest of the signal must be inferred."},
     {"label": "Hidden demand recovered", "value": f"+{fmt_pct(F['hidden_share'])}", "tone": "rec", "term": "Latent demand",
@@ -66,7 +66,7 @@ if F["method"]:
     ])
     ui.compares(st, [{"label": "Decoupling from stockouts", "raw": f"{F['rho_raw']:+.2f}", "rec": f"{F['rho_sel']:+.2f}", "term": "rho_DS",
                       "chip": ui.delta_chip(F["rho_raw"], F["rho_sel"], better="closer0", kind="num", digits=2),
-                      "meaning": "Near zero means the demand signal no longer rises and falls with stock availability."}])
+                      "meaning": "Near zero means the demand signal no longer rises and falls with stock availability. Natural stockout days, days 0–89."}])
 else:
     ui.empty_state(st, "Recovery results are unavailable", "No validated recovery report was found.")
 
@@ -80,7 +80,7 @@ if d:
          "chip": ui.delta_chip(d["lost_sales_rate_raw"], d["lost_sales_rate_recovered"], "lower"), "meaning": "Share of demand not served."},
         {"label": "Spoilage rate", "raw": fmt_pct(d["spoilage_rate_raw"], 2), "rec": fmt_pct(d["spoilage_rate_recovered"], 2), "term": "Spoilage rate",
          "chip": ui.delta_chip(d["spoilage_rate_raw"], d["spoilage_rate_recovered"], "lower", digits=2), "meaning": "Share of received stock that expired."},
-        {"label": "Orders changed", "raw": "—", "rec": fmt_pct(d["order_change"]), "meaning": "Daily orders where the two signals differ by ≥ 10% or ≥ 1 unit."},
+        {"label": "Orders changed", "raw": "—", "rec": fmt_pct(d["order_change"]), "meaning": "Daily orders over the scored external week where the two signals differ by ≥ 10% or ≥ 1 unit."},
     ])
 
 ui.section(st, "Economic impact", "When does recovered-demand replenishment lower normalized cost?",
@@ -88,7 +88,7 @@ ui.section(st, "Economic impact", "When does recovered-demand replenishment lowe
 sv = F["sv"]
 fig = go.Figure()
 for regime, window, inten, name, color in (("B", "external", "NONE", "Reconstructed demand (Regime B, external holdout)", ui.C["rec"]),
-                                           ("A", "internal", "NONE", "Known demand (Regime A, controlled)", ui.C["text"])):
+                                           ("A", "internal", "NONE", "Known demand (Regime A, controlled, no added censoring)", ui.C["text"])):
     g = sv[(sv.regime == regime) & (sv.window_name == window) & (sv.intensity == inten) & (sv.lead_time == 1) & (sv.shelf_life == 3)].sort_values("cost_ratio")
     if len(g):
         fig.add_trace(go.Scatter(x=[f"{r:g}" for r in g.cost_ratio], y=g.rev, name=name, mode="lines+markers", line=dict(color=color, width=2.5),
