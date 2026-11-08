@@ -54,7 +54,7 @@ pop_obs = od.get("train_file", 0) / vd["train_file"] if vd.get("train_file") els
 cens = float(ss.censored_days_0_89.sum() / (len(ss) * 90)) if len(ss) else float("nan")
 ui.kpis(st, [
     {"label": "Fully visible days (population)", "value": fmt_pct(pop_obs), "tone": "raw",
-     "meaning": "Share of the 4.5M store-SKU-days with no stockout during 06:00–21:59. On every other day, demand is partly hidden."},
+     "meaning": "Share of the 4.5M store-SKU-days in the 90-day training file (days 0–89) with no stockout during 06:00–21:59. On every other day, demand is partly hidden."},
     {"label": "Censored days (cohort)", "value": fmt_pct(cens), "tone": "warn", "term": "Censoring",
      "meaning": "Cohort store-SKU-days with at least one daytime stockout hour."},
     {"label": "High stockout-intensity series", "value": fmt_pct(float((ss.stockout_tier == 'High').mean())), "tone": "neg",
