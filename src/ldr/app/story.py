@@ -36,6 +36,28 @@ def grid_counts(g: pd.DataFrame) -> dict:
             "ci_neg": int((g.rev_ci_high < 0).sum()), "ci_zero": int(((g.rev_ci_low <= 0) & (g.rev_ci_high >= 0)).sum())}
 
 
+def _days(sl: list[int]) -> str:
+    """[3, 5, 7] -> '3-, 5- or 7-day'."""
+    s = [f"{d}-" for d in sl[:-1]] + [f"{sl[-1]}-day"]
+    return s[0] if len(s) == 1 else ", ".join(s[:-1]) + " or " + s[-1]
+
+
+def uncertain_where(grid: pd.DataFrame, z: pd.DataFrame) -> str:
+    """Name the cost-ratio x shelf-life cells whose 95% CI includes zero, grouped so the sentence stays exact."""
+    if not len(z):
+        return ""
+    parts, used = [], set()
+    for s in sorted(int(x) for x in grid.shelf_life.unique()):
+        n_all, zc = int((grid.shelf_life == s).sum()), z[z.shelf_life == s]
+        if n_all > 1 and len(zc) == n_all:
+            parts.append(f"a {s}-day shelf life (every cost ratio)")
+            used |= {(float(r), s) for r in zc.cost_ratio}
+    rest = z[[(float(r), int(s)) not in used for r, s in zip(z.cost_ratio, z.shelf_life)]]
+    for r, g in rest.groupby("cost_ratio"):
+        parts.append(f"Cu/Co = {float(r):g} with a {_days(sorted(int(s) for s in g.shelf_life))} shelf life")
+    return " and at ".join(parts)
+
+
 def cell_status(lo, hi) -> str:
     if not (_ok(lo) and _ok(hi)):
         return "unavailable"
@@ -93,6 +115,7 @@ def collect(repo, R: dict) -> Facts:
     if len(a):
         z = a[(a.rev_ci_low <= 0) & (a.rev_ci_high >= 0)]
         f["A_none_uncertain_ratios"] = sorted(set(float(r) for r in z.cost_ratio))
+        f["A_none_uncertain_where"] = uncertain_where(a, z)
         f["A_none_s3"] = {float(r.cost_ratio): (r.rev, r.rev_ci_low, r.rev_ci_high) for r in a[a.shelf_life == 3].itertuples()}
     ai = sv[(sv.regime == "A") & (sv.lead_time == 1)]
     if len(ai):
@@ -126,7 +149,7 @@ def the_answer(F: Facts) -> tuple[str, list[str]]:
         verdict = "Inconclusive. The evidence does not consistently favour recovery."
     p = []
     if F["hidden_share"] is not None and _ok(F["hidden_share"]):
-        p.append(f"Stockouts hid demand. On {fmt_pct(F['censored_share'])} of store-SKU-days a product ran out during trading hours, and "
+        p.append(f"Stockouts hid demand. On {fmt_pct(F['censored_share'])} of cohort store-SKU-days (days 0–89) a product ran out during trading hours, and "
                  f"recovered demand exceeds recorded sales by <b>{fmt_pct(F['hidden_share'])}</b> across the cohort.")
     if F["fc_external"]:
         p.append(bias_sentence(F["fc_external"]))
@@ -137,10 +160,10 @@ def the_answer(F: Facts) -> tuple[str, list[str]]:
         txt = (f"In the reconstructed-demand evaluation it lowered normalized cost in <b>{b['ci_pos']} of {b['n']}</b> cost-ratio × shelf-life "
                f"scenarios (95% CI above zero).")
         if a.get("n"):
-            txt += (f" In the controlled known-demand test, the CI was above zero in <b>{a['ci_pos']} of {a['n']}</b> scenarios and included zero in "
+            txt += (f" In the controlled known-demand test (Regime A, no added censoring), the CI was above zero in <b>{a['ci_pos']} of {a['n']}</b> scenarios and included zero in "
                     f"{a['ci_zero']}")
-            u = F["A_none_uncertain_ratios"] or []
-            txt += f", notably at Cu/Co = {', '.join(f'{r:g}' for r in u)}." if u else "."
+            w = F["A_none_uncertain_where"] or ""
+            txt += f", namely at {w}." if w else "."
         p.append(txt)
     return verdict, p
 
@@ -149,13 +172,13 @@ def key_findings(F: Facts) -> list[dict]:
     out = []
     if _ok(F["hidden_share"]):
         out.append({"title": "Recorded sales understate demand",
-                    "what": f"Recovered demand exceeds recorded sales by {fmt_pct(F['hidden_share'])}; {fmt_pct(F['censored_share'])} of store-SKU-days had a stockout.",
+                    "what": f"Recovered demand exceeds recorded sales by {fmt_pct(F['hidden_share'])}; {fmt_pct(F['censored_share'])} of cohort store-SKU-days (days 0–89) had a stockout.",
                     "why": "Plans built on recorded sales treat lost sales as low demand.",
                     "business": "Availability problems become self-reinforcing: low recorded sales, then smaller orders, then more stockouts."})
     if F["method"]:
         out.append({"title": "Hidden demand can be reconstructed",
                     "what": f"On demand that was hidden in a controlled test, recovery error is {fmt_pct(F['rec_wape'])} with bias {fmt_pct(F['rec_wpe'], signed=True)}; "
-                            f"the decoupling score moves from {F['rho_raw']:+.2f} (raw) to {F['rho_sel']:+.2f}.",
+                            f"the decoupling score (natural stockout days 0–89) moves from {F['rho_raw']:+.2f} (raw) to {F['rho_sel']:+.2f}.",
                     "why": "An unbiased recovered signal is no longer driven by stock availability.",
                     "business": f"Uncertainty remains material: the 90% interval covered {fmt_pct(F['coverage'])} of test days."})
     fc = F["fc_external"]
