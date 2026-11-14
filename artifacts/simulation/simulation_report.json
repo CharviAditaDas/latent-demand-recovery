@@ -1,7 +1,10 @@
 {
-  "version": "sim-1.0",
+  "version": "sim-1.1",
+  "forecast_version": "forecast-1.1",
+  "forecast_experiment_id": "EXP-5-20261114T122501-df3e48ad",
   "recovery_method": "seasonal_profile",
   "cohort_id": "COH-5000-7f0b57bf",
+  "n_series": 5000,
   "windows": {
     "internal": [
       70,
@@ -13,6 +16,59 @@
     ]
   },
   "burn_in": 7,
+  "cost_ratio_mapping": [
+    {
+      "cost_ratio": 0.25,
+      "critical_ratio": 0.2,
+      "forecast_quantile": 0.2,
+      "quantile": "Q20",
+      "array_key": "q20"
+    },
+    {
+      "cost_ratio": 0.5,
+      "critical_ratio": 0.3333333333333333,
+      "forecast_quantile": 0.3333333333333333,
+      "quantile": "Q33.3",
+      "array_key": "q33"
+    },
+    {
+      "cost_ratio": 1.0,
+      "critical_ratio": 0.5,
+      "forecast_quantile": 0.5,
+      "quantile": "Q50",
+      "array_key": "q50"
+    },
+    {
+      "cost_ratio": 2.0,
+      "critical_ratio": 0.6666666666666666,
+      "forecast_quantile": 0.6666666666666666,
+      "quantile": "Q66.7",
+      "array_key": "q67"
+    },
+    {
+      "cost_ratio": 4.0,
+      "critical_ratio": 0.8,
+      "forecast_quantile": 0.8,
+      "quantile": "Q80",
+      "array_key": "q80"
+    }
+  ],
+  "shelf_lives": [
+    1,
+    3,
+    5,
+    7
+  ],
+  "primary_lead_time": 1,
+  "lead_time_sensitivity": "L = 2 is the pre-existing owner sensitivity (D-029); it is outside the frozen primary 40-cell grid",
+  "issuing": "FEFO",
+  "initial_state": "zero on-hand, zero outstanding",
+  "policy": "rolling daily order-up-to: Q_t = max(0, S_t \u2212 IP_t), S_t = h=1 forecast quantile at the critical ratio from origin t",
+  "regime_b": {
+    "demand": "observed sales on observable days, frozen recovered demand otherwise (identical for both policies)",
+    "n_series": 5000,
+    "cells_per_window": 20
+  },
   "regime_a": {
     "n_series": 120,
     "incidence_levels": {
@@ -29,6 +85,7 @@
       "hidden_sales": 0.0,
       "seed": 3100
     },
+    "none_matches_regime_b_forecasts_max_abs_diff": 0.0,
     "LOW": {
       "artificial_stockout_hours": 17483.0,
       "hidden_sales": 1068.070068359375,
@@ -45,17 +102,64 @@
       "seed": 3103
     }
   },
+  "bootstrap": {
+    "unit": "store-SKU series (paired raw/recovered)",
+    "n_boot": 1000,
+    "seed": 7000,
+    "ci": "percentile 95%"
+  },
+  "ntc_definition": "NTC = (Cu\u00b7\u03a3LostSales + Co\u00b7\u03a3Spoilage) / \u03a3Demand over scored days, pooled over series; \u0394NTC% = (NTC_raw \u2212 NTC_rec)/NTC_raw \u00d7 100",
+  "verdict_counts_primary_grid": {
+    "B-internal-NONE": {
+      "recovered lower cost": 20
+    },
+    "B-external-NONE": {
+      "recovered lower cost": 20
+    },
+    "A-internal-NONE": {
+      "no clear difference": 8,
+      "recovered lower cost": 12
+    },
+    "A-internal-LOW": {
+      "recovered lower cost": 20
+    },
+    "A-internal-MEDIUM": {
+      "recovered lower cost": 20
+    },
+    "A-internal-HIGH": {
+      "recovered lower cost": 20
+    }
+  },
+  "checks": {
+    "identical_demand_for_both_policies": true,
+    "orders_non_negative": true,
+    "lead_time_respected": true,
+    "q50_is_frozen_forecast_1_0_median": true,
+    "fill_rate_in_unit_interval": true,
+    "ntc_denominator_positive": true,
+    "delta_ntc_pct_equals_100_rev": true,
+    "simulator_invariants": true,
+    "note": "each check is a hard assertion evaluated on every simulated cell; the run aborts on a failure"
+  },
   "default_scenario": {
     "cost_ratio": 1.0,
     "shelf_life": 3,
     "lead_time": 1
   },
   "label": "normalized, relative, counterfactual, scenario-based (not AED/USD)",
-  "lead_time_0": "equivalent to L=1 under end-of-day ordering with next-morning arrival (D-022); not simulated separately",
-  "runtime_seconds": 48.4,
-  "resource_usage": {
-    "peak_rss_gb": 0.584,
-    "peak_cpu_percent": 27.2
+  "daily_artifacts": {
+    "whatif_inputs.parquet": "realized demand and the order-up-to level of every decision day (days 70-96), every series, cost ratio and pipeline",
+    "daily_orders_reference.parquet": "every daily order and inventory state, Regime B external window, S = 3, five cost ratios, both policies (350000 rows)",
+    "daily_portfolio.csv": "portfolio totals per day, pipeline and scenario (all regimes and cells)",
+    "all_other_cells": "regenerated exactly from whatif_inputs.parquet by scripts/export_daily_trajectories.py (about 73 MB for the full grid; not committed)"
   },
-  "generated_at_utc": "2026-09-30T22:22:44+00:00"
+  "lead_time_0": "equivalent to L=1 under end-of-day ordering with next-morning arrival (D-022); not simulated separately",
+  "runtime_seconds": 39.8,
+  "resource_usage": {
+    "peak_rss_gb": 0.992,
+    "peak_cpu_percent": 67.7
+  },
+  "code_commit": "ff262a19540d029742ba949e2e86388069bd9872",
+  "generated_at_utc": "2026-11-14T12:26:13+00:00",
+  "experiment_id": "EXP-7-20261114T122613-10116ddf"
 }

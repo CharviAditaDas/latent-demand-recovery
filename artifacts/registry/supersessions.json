@@ -3,5 +3,10 @@
     "superseded_by": "EXP-4-20260930T220653-2b3ff4c5",
     "reason": "Tobit likelihood bug: zero-sale stockout hours treated as informative right-censoring (fixed in be60253). Not used for any result.",
     "date": "2026-10-01"
+  },
+  "EXP-7-20260930T222244-5788b2b7": {
+    "superseded_by": "EXP-7-20261114T122613-10116ddf",
+    "reason": "sim-1.0 ordered at rounded quantile levels (0.3333/0.6667, D-021) and reported the un-normalized cost. Superseded by sim-1.1 (exact critical-ratio quantiles from forecast-1.1, demand-normalized NTC, delta NTC %, D-032..D-037). Same simulator dynamics, windows, regimes and seeds; on the primary grid no CI verdict changed and REV moved by at most 0.0054. sim-1.0 artifacts remain in git at 42d73a7.",
+    "date": "2026-11-14"
   }
 }
