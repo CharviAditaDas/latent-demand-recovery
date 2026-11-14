@@ -226,12 +226,41 @@ def test_reference_daily_orders_and_portfolio_totals_match_the_grid():
 
 
 @needs_sim
-def test_no_currency_claims_in_generated_results():
-    for path in (SIM / "simulation_report.json", FC / "quantile_extension_report.json"):
+def test_no_monetary_amounts_in_generated_results():
+    """Economics are normalized and relative: no generated result may state an amount of money."""
+    import re
+
+    money = re.compile(r"(?:AED|USD|EUR|INR|\$|€|₹)\s?\d|\d[\d,.]*\s?(?:AED|USD|EUR|INR|dirhams?|dollars?)\b", re.I)
+    paths = [SIM / "simulation_report.json", FC / "quantile_extension_report.json", SIM / "business_value_grid.csv",
+             REPO_ROOT / "docs" / "results_final_phase.md", ARTIFACTS_DIR / "reports" / "final_phase" / "final_phase_summary.json"]
+    for path in paths:
         if path.exists():
-            assert "not AED/USD" in path.read_text(encoding="utf-8") or "AED" not in path.read_text(encoding="utf-8")
-    for doc in ("results_final_phase.md",):
-        p = REPO_ROOT / "docs" / doc
-        if p.exists():
-            t = p.read_text(encoding="utf-8")
-            assert "not AED/USD" in t or "no AED/USD" in t.lower() or "AED" not in t
+            hits = money.findall(path.read_text(encoding="utf-8"))
+            assert not hits, f"{path.name} states a monetary amount: {hits[:3]}"
+    doc = REPO_ROOT / "docs" / "results_final_phase.md"
+    if doc.exists():
+        t = doc.read_text(encoding="utf-8")
+        assert "normalized, relative, counterfactual and scenario-based" in t and "None is an AED/USD" in t
+
+
+@pytest.mark.skipif(not (REPO_ROOT / "docs" / "results_final_phase.md").exists(), reason="final-phase report not generated")
+def test_final_phase_report_matches_the_result_artifacts():
+    """The report is generated, not typed: its headline numbers must equal the artifacts'."""
+    summary = json.loads((ARTIFACTS_DIR / "reports" / "final_phase" / "final_phase_summary.json").read_text(encoding="utf-8"))
+    sim = json.loads((SIM / "simulation_report.json").read_text(encoding="utf-8"))
+    assert summary["simulation"]["experiment_id"] == sim["experiment_id"]
+    g = _grid()
+    for name, (reg, win) in {"Regime B · external holdout": ("B", "external"), "Regime B · internal test": ("B", "internal"),
+                             "Regime A · known demand": ("A", "internal")}.items():
+        c = g.filter((pl.col("regime") == reg) & (pl.col("window") == win) & (pl.col("intensity") == "NONE"))
+        v = summary["primary_grid"][name]
+        assert (v["cells"], v["lower"], v["higher"], v["unclear"]) == (
+            c.height, int((c["verdict"] == "recovered lower cost").sum()), int((c["verdict"] == "recovered higher cost").sum()),
+            int((c["verdict"] == "no clear difference").sum()))
+        assert v["delta_max"] == pytest.approx(c["delta_ntc_pct"].max())
+    text = (REPO_ROOT / "docs" / "results_final_phase.md").read_text(encoding="utf-8")
+    ref = g.filter(pl.col("scenario_id") == summary["reference_cell"]["scenario_id"]).row(0, named=True)
+    assert f"{ref['delta_ntc_pct']:+.1f}% [{ref['ci95_low']:+.1f}, {ref['ci95_high']:+.1f}]" in text
+    assert sim["experiment_id"] in text and summary["verdict"] in text
+    figs = sorted(p.name for p in (ARTIFACTS_DIR / "reports" / "final_phase" / "figures").glob("*.png"))
+    assert len(figs) == 7 and all(f in text for f in figs if f != "fig2_pinball_by_horizon.png") and "fig2_pinball_by_horizon.png" in text

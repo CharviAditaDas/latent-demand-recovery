@@ -26,3 +26,9 @@ Chronological, concise. Newest entries at the bottom.
 - Phase 10: Neon project created on the free plan (owner-authorized, org "Bharat"). Ingested, validated 18/18, live tests 13/13.
 - Remaining owner action: Streamlit Community Cloud sign-in, app creation and secret entry (docs/deployment.md §2).
 
+## 2026-11-14: final phase
+- Audit first: the repository already held a decision layer (sim-1.0). The final-phase directive differs from it in four ways: exact critical-ratio quantiles for all seven horizons, the demand-normalized NTC, order divergence and daily ordering artifacts, and the explicit calibration check of the decision quantiles.
+- Reproduced forecast-1.0 and sim-1.0 bit for bit before changing anything, so every later difference is attributable to the new specification.
+- The decision quantiles of the two pipelines differ in centring, not in sharpness. Against recorded sales on stockout-free days the raw quantiles are calibrated and the recovered ones sit 7–10 pp high; against the simulation's evaluation demand the raw quantiles sit 14 pp low and the recovered ones 4–5 pp low. Neither target is neutral, and both are reported.
+- Regime B: lower NTC with recovered demand in every cell, growing with the cost ratio. Regime A reference: the gain shrinks as the cost ratio rises and is not established at Cu/Co = 4 or at a 1-day shelf life. The two regimes bound the answer from above and below; no cell shows a significantly higher cost.
+- Open items for the owner: D-035 (two spoilage-rate denominators reported), D-036 (the L = 2 sensitivity is kept outside the primary grid), the Neon update, and the pre-final-phase documents that still quote sim-1.0 values (`docs/results.md` RQ4–RQ5, `docs/resume_evidence_pack.md`, `docs/professor_results_summary.md`).

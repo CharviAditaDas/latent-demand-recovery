@@ -1,0 +1,6 @@
+Cu/Co,critical ratio,forecast quantile,model
+0.25,0.2,Q20,new direct LightGBM quantile model (forecast-1.1)
+0.5,0.3333333333333333,Q33.3,new direct LightGBM quantile model (forecast-1.1)
+1.0,0.5,Q50,frozen forecast-1.0 median (reused)
+2.0,0.6666666666666666,Q66.7,new direct LightGBM quantile model (forecast-1.1)
+4.0,0.8,Q80,new direct LightGBM quantile model (forecast-1.1)

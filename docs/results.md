@@ -1,5 +1,10 @@
 # DemandLens Results: From Censored Sales to Better Orders
 
+> **Note (2026-11-14).** This is the summary as generated on 2026-09-30. RQ1–RQ3 below are the frozen Phase 1–3 results and are
+> unchanged. The RQ4–RQ5 numbers come from the earlier sim-1.0 run, which the final phase superseded (exact decision quantiles,
+> normalized NTC; ΔNTC% moved by at most 0.54 pp on the primary grid). The current results are in
+> [`results_final_phase.md`](results_final_phase.md).
+
 Generated 2026-09-30 from committed artifacts (cohort **COH-5000-7f0b57bf**,
 recovery method **seasonal_profile**). Every economic figure is **normalized, relative, counterfactual and
 scenario-based**; none is an AED/USD saving. Regime B demand is reconstructed, not ground truth.

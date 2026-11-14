@@ -37,3 +37,19 @@ forecast target day (after origin T).
 | Recovered daily demand | observed day total − observed sales in window stockout hours + recovered demand in those hours |
 | D_eval (Regime B) | observed on observable days, recovered otherwise; not ground truth |
 | DVS | 100 × in-stock window hours / valid window hours, days 0–89 |
+
+## Final-phase quantities (methodology §19)
+
+| Name | Definition |
+|---|---|
+| Decision quantile | Direct LightGBM forecast at the exact critical ratio: Q20 (0.20), Q33.3 (1/3), Q50 (0.50, frozen forecast-1.0 median), Q66.7 (2/3), Q80 (0.80); horizons T+1…T+7; columns `raw_q20 … recovered_q80` |
+| Order-up-to level (`order_up_to`, `up_to_<pipeline>_R<ratio>`) | The T+1 decision quantile forecast made at the end of the decision day |
+| Inventory position (`inventory_position`) | Usable on-hand after tonight's expiry plus stock on order (zero under next-day delivery) |
+| Order (`order`, `orders`) | max(0, order-up-to − inventory position), placed at the end of the day, received the next morning |
+| Mismatch cost (`ntc` in the serving tables) | Cu·ΣLostSales + Co·ΣSpoilage over scored days, Co = 1 (the NTC numerator) |
+| NTC (`ntc_normalized`, `ntc_raw`/`ntc_recovered` in `business_value_grid.csv`) | Mismatch cost ÷ ΣDemand |
+| ΔNTC% (`delta_ntc_pct`) | (NTC_raw − NTC_recovered) ÷ NTC_raw × 100; equals 100 × `rev` |
+| `ci95_low`, `ci95_high`, `verdict` | Paired series-bootstrap 95% interval of ΔNTC% and its reading (recovered lower cost / no clear difference / recovered higher cost) |
+| `spoilage_rate` / `spoilage_per_demand` | ΣSpoilage ÷ ΣReceived / ΣSpoilage ÷ ΣDemand |
+| Order divergence | `share_material_order_change` (≥ 10% or ≥ 1 unit), `mean_abs_order_diff`, `rel_total_order_diff` |
+| Pinball loss, coverage | Quantile forecast error; share of observations at or below the forecast (`quantile_extension_eval.csv`) |

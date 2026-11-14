@@ -27,6 +27,31 @@ serving tables, so it works even before Neon is connected.
 Credentials exist only in the local git-ignored `.env` (`DATABASE_URL` = `ldr_app`,
 `DATABASE_ADMIN_URL` = owner) and, for production, in Streamlit Secrets (`DATABASE_URL` only).
 
+## 0a. Final-phase upgrade (2026-11-14): prepared, not yet applied to Neon
+
+The final phase changes the serving data (sim-1.1) and adds migration `003_final_phase`. As of 2026-11-14 the Neon database still
+holds the previous state (migrations `001`, `002`; sim-1.0 data; 3 saved manager decisions). It was inspected read-only and not
+modified: the final-phase session could not open PostgreSQL connections, and replacing serving data needs the owner's go-ahead.
+
+| Item | Value |
+|---|---|
+| Migration | `db/migrations/003_final_phase.sql`: **additive only** (new nullable columns on `simulation_runs` and `scenario_value`; new tables `quantile_eval`, `forecast_quantile_extension`, `simulation_daily`). Nothing is dropped or renamed; `users`, `manager_decisions` and `decision_history` are untouched |
+| Serving data after the upgrade | 1,100,469 rows in 24 serving tables, about 185 MB (free-plan branch limit 512 MB). Phase 1–3 tables (`recovery_results`, `recovery_runs`, `forecast_results`, `forecast_runs`, cohort tables) reload with identical content |
+| Rehearsal | On a local PostgreSQL 16 the exact production path was replayed: old schema and the 955,548 old rows plus a saved manager decision → `python scripts/ingest_neon.py --replace` → migration 003 applied, serving tables reloaded, the manager decision and its history preserved. `validate()` passed 18/18 checks and the live tests passed 16/16 (all 11 pages render from the database) |
+
+**Order of operations when adopting the final phase** (the new app code needs the new tables, and the old app code does not accept the new daily inputs):
+
+1. Merge the final-phase branch into `main`.
+2. Immediately run, from a machine with `DATABASE_ADMIN_URL` in `.env`:
+   ```bash
+   python scripts/ingest_neon.py --replace   # applies 003, reloads serving tables; never touches user tables
+   python scripts/validate_neon.py           # expect 18/18
+   ```
+3. Reboot the Streamlit app.
+
+Until step 2 is done the deployed app (old code on `main`) keeps working against the old data. Without `DATABASE_URL` the app
+always works from the committed serving tables, which are already the final-phase ones.
+
 ## 1. Neon (free plan)
 1. Create **one** Neon project (free plan) with one database. Do not enable billing.
 2. Copy the pooled connection string from *Dashboard → Connect*.

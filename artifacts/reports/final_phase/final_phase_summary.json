@@ -1,0 +1,123 @@
+{
+  "generated_at_utc": "2026-11-14T16:44:38+00:00",
+  "cohort_id": "COH-5000-7f0b57bf",
+  "forecast_extension": {
+    "version": "forecast-1.1",
+    "experiment_id": "EXP-5-20261114T122501-df3e48ad",
+    "code_commit": "36766d2b1c68a76c3eda786d166c511b9d4ac08f"
+  },
+  "simulation": {
+    "version": "sim-1.1",
+    "experiment_id": "EXP-7-20261114T122613-10116ddf",
+    "code_commit": "ff262a19540d029742ba949e2e86388069bd9872"
+  },
+  "verdict": "Recovered demand lowers Normalized Total Cost in every cell of the reconstructed-demand experiment, and in part of the known-demand reference. The value depends on the cost ratio and on perishability.",
+  "primary_grid": {
+    "Regime B \u00b7 external holdout": {
+      "cells": 20,
+      "lower": 20,
+      "higher": 0,
+      "unclear": 0,
+      "n_series": 5000,
+      "scored_days_per_series": 7,
+      "delta_min": 8.553695123246154,
+      "delta_max": 33.839341601083085,
+      "delta_median": 24.108056831585934
+    },
+    "Regime B \u00b7 internal test": {
+      "cells": 20,
+      "lower": 20,
+      "higher": 0,
+      "unclear": 0,
+      "n_series": 5000,
+      "scored_days_per_series": 13,
+      "delta_min": 10.959950095151658,
+      "delta_max": 38.16117199560306,
+      "delta_median": 26.1935104633621
+    },
+    "Regime A \u00b7 known demand": {
+      "cells": 20,
+      "lower": 12,
+      "higher": 0,
+      "unclear": 8,
+      "n_series": 120,
+      "scored_days_per_series": 13,
+      "delta_min": -1.281706468013907,
+      "delta_max": 19.594307027420637,
+      "delta_median": 8.02940213943912
+    }
+  },
+  "regime_a_by_censoring_intensity": [
+    {
+      "censoring of forecast history": "NONE",
+      "cells": 20,
+      "lower": 12,
+      "higher": 0,
+      "unclear": 8,
+      "\u0394NTC% min": -1.281706468013907,
+      "\u0394NTC% max": 19.594307027420637
+    },
+    {
+      "censoring of forecast history": "LOW",
+      "cells": 20,
+      "lower": 20,
+      "higher": 0,
+      "unclear": 0,
+      "\u0394NTC% min": 4.86401064433211,
+      "\u0394NTC% max": 41.09137793843935
+    },
+    {
+      "censoring of forecast history": "MEDIUM",
+      "cells": 20,
+      "lower": 20,
+      "higher": 0,
+      "unclear": 0,
+      "\u0394NTC% min": 5.914993568457438,
+      "\u0394NTC% max": 44.99253937419501
+    },
+    {
+      "censoring of forecast history": "HIGH",
+      "cells": 20,
+      "lower": 20,
+      "higher": 0,
+      "unclear": 0,
+      "\u0394NTC% min": 8.863336584090943,
+      "\u0394NTC% max": 48.40657369067781
+    }
+  ],
+  "reference_cell": {
+    "scenario_id": "B-external-NONE-R1.0-S3-L1",
+    "ntc_raw": 0.25249283298945197,
+    "ntc_recovered": 0.1871292898509337,
+    "delta_ntc_pct": 25.88728652795023,
+    "ci95_low": 24.59182687458444,
+    "ci95_high": 27.129787135247305,
+    "verdict": "recovered lower cost"
+  },
+  "coverage_mean_abs_gap": {
+    "primary_internal_test": {
+      "raw": 0.015986043965528447,
+      "recovered": 0.09560179191510039
+    },
+    "primary_external": {
+      "raw": 0.02637805095314451,
+      "recovered": 0.07234342354598904
+    },
+    "diagnostic_internal_test": {
+      "raw": 0.14413183673469387,
+      "recovered": 0.041732244897959174
+    },
+    "diagnostic_external": {
+      "raw": 0.14359428571428573,
+      "recovered": 0.04798285714285713
+    }
+  },
+  "comparison_with_sim_1_0": {
+    "cells_compared_primary": 120,
+    "max_abs_change_pp_primary": 0.5364948861497272,
+    "mean_abs_change_pp_primary": 0.10461918365168217,
+    "verdict_changes_primary": 0,
+    "verdict_changes_all_incl_lead_time_2": 1
+  },
+  "label": "normalized, relative, counterfactual, scenario-based (not AED/USD)"
+}

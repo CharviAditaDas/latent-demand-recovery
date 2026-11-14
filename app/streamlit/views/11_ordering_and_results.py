@@ -65,7 +65,7 @@ else:
     fig.add_scatter(x=led["raw"].decision_day, y=led["raw"].demand_next_day, name="Demand on the delivery day", mode="lines",
                     line=dict(color=ui.C["text"], width=1.5, dash="dot"), hovertemplate="demand next day %{y:.2f}<extra></extra>")
     w0 = whatif.WINDOWS[window][0]
-    fig.add_vrect(x0=w0 - .5, x1=w0 + 5.5, fillcolor="#F1F5F9", opacity=.6, line_width=0, annotation_text="warm-up deliveries (not scored)",
+    fig.add_vrect(x0=w0 - .5, x1=w0 + 5.5, fillcolor="#F1F5F9", opacity=.9, line_width=0, layer="below", annotation_text="warm-up deliveries (not scored)",
                   annotation_position="top left", annotation_font_size=10)
     fig.update_xaxes(title="decision day (order arrives the next morning)", dtick=1)
     fig.update_yaxes(title="units (normalized)", rangemode="tozero")
@@ -98,19 +98,18 @@ else:
         origin = 89 if window == "external" else 82
         g = dq[dq.origin_day == origin].sort_values("horizon")
         cols = st.columns(2, gap="medium")
+        top = 1.08 * max(float(g[f"{p}_q80"].max()) for p in ("raw", "recovered")) or 1.0  # same scale in both panels
         for col, p in zip(cols, ("raw", "recovered")):
             fig = go.Figure()
-            shades = {"Q20": .35, "Q33.3": .55, "Q50": 1.0, "Q66.7": .55, "Q80": .35}
             for name, key in QCOL.items():
                 sel = name == quantile_name(ratio)
-                fig.add_scatter(x=[f"T+{h}" for h in g.horizon], y=g[f"{p}_{key}"], name=name, mode="lines+markers+text" if sel else "lines",
-                                text=[name if i == len(g) - 1 else "" for i in range(len(g))], textposition="middle right",
-                                line=dict(color=ui.PIPE_COLOR[p], width=3 if sel else 1.3, dash="solid" if name == "Q50" or sel else "dot"),
-                                opacity=1.0 if sel else max(shades[name], .45), showlegend=False,
-                                hovertemplate=name + " %{y:.2f}<extra>%{x}</extra>")
-            fig.update_yaxes(title="units (normalized)", rangemode="tozero")
+                fig.add_scatter(x=[f"T+{h}" for h in g.horizon], y=g[f"{p}_{key}"], name=name, mode="lines+markers" if sel else "lines",
+                                line=dict(color=ui.PIPE_COLOR[p], width=3 if sel else 1.3, dash="solid" if sel else "dot"),
+                                opacity=1.0 if sel else .55, showlegend=False, hovertemplate=name + " %{y:.2f}<extra>%{x}</extra>")
+            fig.update_yaxes(title="units (normalized)", range=[0, top])
             ui.chart(col, ui.style_fig(fig, f"{ui.PIPE_LABEL[p]}: decision quantiles from day {origin}, {quantile_name(ratio)} highlighted", 300, legend_top=False))
-        ui.render(st, '<div class="ldr-sub">Seven horizons, five decision quantiles (bottom to top: Q20, Q33.3, Q50, Q66.7, Q80). The policy with a 1-day lead time uses T+1.</div>')
+        ui.render(st, '<div class="ldr-sub">Seven horizons, five decision quantiles (bottom to top: Q20, Q33.3, Q50, Q66.7, Q80), same scale in both panels. '
+                      'The policy with a 1-day lead time uses T+1.</div>')
 
 # ------------------------------------------------------------------ 3. business value
 ui.section(st, "Business value", "Raw vs recovered under the selected conditions",
@@ -162,6 +161,9 @@ ui.section(st, "Sensitivity analysis", "ΔNTC% across every cost ratio and shelf
            "Positive values mean the recovered-demand policy has the lower Normalized Total Cost. The symbol comes only from the 95% bootstrap interval.")
 cols = st.columns(len(REGIMES), gap="medium")
 summary = []
+prim = sv[(sv.lead_time == L) & (sv.intensity == "NONE")]
+m = float(prim.delta_ntc_pct.abs().max()) if len(prim) else 1.0  # one colour scale for the three panels
+SHORT = {"B · external holdout": "B · external", "B · internal test": "B · internal", "A · known demand (no added censoring)": "A · known demand"}
 for col, (name, (rg, wn, it)) in zip(cols, REGIMES.items()):
     gg = sv[(sv.regime == rg) & (sv.window_name == wn) & (sv.intensity == it) & (sv.lead_time == L)]
     if not len(gg):
@@ -185,7 +187,6 @@ for col, (name, (rg, wn, it)) in zip(cols, REGIMES.items()):
         z.append(zr)
         txt.append(tr)
         hov.append(hr)
-    m = max(abs(v) for zr in z for v in zr if v is not None) or 1
     fig = go.Figure(go.Heatmap(z=z, x=[f"{r:g}" for r in ratios], y=[f"{s} d" for s in shelves], text=txt, texttemplate="%{text}", customdata=hov,
                                hovertemplate="%{customdata}<extra></extra>", zmin=-m, zmax=m, showscale=False, xgap=2, ygap=2, textfont=dict(size=10),
                                colorscale=[[0, "#DC2626"], [0.5, "#FFFFFF"], [1, "#059669"]]))
@@ -193,7 +194,7 @@ for col, (name, (rg, wn, it)) in zip(cols, REGIMES.items()):
     fig.update_yaxes(title="Shelf life", autorange="reversed")
     n_pos, n_neg = int((gg.verdict == "recovered lower cost").sum()), int((gg.verdict == "recovered higher cost").sum())
     summary.append((name, len(gg), n_pos, n_neg, len(gg) - n_pos - n_neg, int(gg.n_series.iloc[0])))
-    ui.chart(col, ui.style_fig(fig, f"{name}: lower cost in {n_pos} of {len(gg)} cells", 330, legend_top=False))
+    ui.chart(col, ui.style_fig(fig, f"{SHORT[name]}: lower cost in {n_pos} of {len(gg)}", 330, legend_top=False))
 ui.render(st, '<div class="ldr-legend"><span>▲ recovered lower cost: 95% CI above zero</span><span>● no clear difference: CI includes zero</span>'
               '<span>▼ recovered higher cost: CI below zero</span></div>')
 
@@ -235,17 +236,19 @@ else:
                         marker=dict(size=9, symbol=sym), customdata=d.quantile_name,
                         hovertemplate="%{customdata}: coverage %{y:.1%} (nominal %{x:.1%})<extra>" + ui.PIPE_LABEL[p] + "</extra>")
     fig.update_xaxes(title="nominal quantile level", tickformat=".0%", range=[0.1, 0.9], tickvals=sorted(q["quantile"].unique()))
-    fig.update_yaxes(title="share of observations at or below the forecast", tickformat=".0%", range=[0, 1])
+    fig.update_yaxes(title="empirical coverage", tickformat=".0%", range=[0, 1])
     gap = q.assign(a=q.coverage_gap.abs()).groupby("pipeline").a.mean()
     title = (f"Mean gap to the nominal level: raw {gap.get('raw', float('nan')) * 100:.1f} pp, recovered {gap.get('recovered', float('nan')) * 100:.1f} pp")
     left, right = st.columns([1.1, 1], gap="large")
     ui.chart(left, ui.style_fig(fig, title, 360))
-    pt = q.pivot(index=["quantile_name", "quantile"], columns="pipeline", values=["pinball_loss", "coverage"]).sort_index(level="quantile")
-    pt.columns = [f"{a} · {b}" for a, b in pt.columns]
-    right.dataframe(pt.reset_index().drop(columns="quantile").rename(columns={"quantile_name": "Quantile"}).round(4), hide_index=True, width="stretch")
+    pt = q.pivot(index=["quantile_name", "quantile"], columns="pipeline", values=["coverage", "pinball_loss"]).sort_index(level="quantile")
+    pt.columns = [f"{ {'coverage': 'Coverage', 'pinball_loss': 'Pinball'}[a]} {'raw' if b == 'raw' else 'rec.'}" for a, b in pt.columns]
+    right.dataframe(pt.reset_index().drop(columns="quantile").rename(columns={"quantile_name": "Quantile"}), hide_index=True, width="stretch", column_config={
+        **{c: st.column_config.NumberColumn(format="percent") for c in pt.columns if c.startswith("Coverage")},
+        **{c: st.column_config.NumberColumn(format="%.4f") for c in pt.columns if c.startswith("Pinball")}})
     if tgt.startswith("observed"):
-        ui.callout(right, "Stockout-free days are the only days where demand is truly observed, but they leave out stockout days, which tend to be higher-demand "
-                          "days. A signal centred on full demand therefore looks high against this sample.", "neutral")
+        ui.callout(right, "Stockout-free days are the only days where demand is truly observed, but they leave out stockout days, whose estimated demand is "
+                          "higher on average. A signal centred on full demand therefore looks high against this sample.", "neutral")
     else:
         ui.callout(right, "The simulation demand is reconstructed, and on stockout days it is the recovered signal itself. A raw-sales signal looks low against it "
                           "by construction.", "warn")
@@ -266,7 +269,8 @@ if a_ref:
 why = "Recovery re-centres the demand signal; it is not a more accurate forecast."
 if fc:
     why = (f"Recovery re-centres the demand signal (external bias {fmt_pct(fc['raw']['wpe'], signed=True)} → {fmt_pct(fc['recovered']['wpe'], signed=True)}) without "
-           f"lowering forecast error (WAPE {fmt_pct(fc['raw']['wape'])} → {fmt_pct(fc['recovered']['wape'])}). Value comes from better-centred orders, not from accuracy.")
+           f"lowering forecast error (WAPE {fmt_pct(fc['raw']['wape'])} → {fmt_pct(fc['recovered']['wape'])}). Any cost difference comes from differently "
+           "centred orders, not from a more accurate forecast.")
 ui.story(st, insight="Whether recovered demand lowers cost is decided cell by cell, by the confidence interval, never by a single favourable cell.",
          evidence=ev, why=why,
          implication="Read the grid as a whole: consistency across cost ratios and shelf lives, effect size and interval. Results hold for this cohort, period, "
