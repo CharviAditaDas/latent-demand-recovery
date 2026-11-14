@@ -1,0 +1,28 @@
+{
+  "description": "SHA-256 of the frozen Phase 1-3 result artifacts (data and cohort, demand recovery, forecast-1.0) as committed before the final phase. The final phase must never modify them (tests/integration/test_final_phase_artifacts.py).",
+  "frozen_at_commit": "42d73a729adb2ce664009ca73573bb26b20e1b53",
+  "files": {
+    "artifacts/cohort/cohort_manifest.json": "f9cd713a9e9c24976dd3ab1356b60b2a41c32c5fc50ba5c154209cca424b87f6",
+    "artifacts/cohort/cohort_members.csv": "4ea7e26a77db7f47d275c39138f591c4c84faab2080161ef89df2cfb741a3627",
+    "artifacts/cohort/exclusion_log.csv": "efc5d22691064fe0b64ea8cb1fbe6e7d97d29c8aa8d3f37229aaabda65a6d1e2",
+    "artifacts/cohort/population_tiers.csv": "2084f5c8283b07a1087a25a33b8ff823b73989093ec737e833c1aee714b00813",
+    "artifacts/cohort/representativeness.json": "6bfb0f16d0fba283f373b7fcee1978c17770b01f4e8c84ec1cea7cfd8ac9bb8b",
+    "artifacts/cohort/size_selection.json": "a5adfd7dcc63cc5bcbd1f89f21e3061aa398af37432820920f09aece51a69a16",
+    "artifacts/forecast/forecast_display.parquet": "81b4b9cbdae0f57642768d214eaae7300288472735424fb04cecf6bf3b7099f0",
+    "artifacts/forecast/forecast_report.json": "221fff6ac590ea0629c529f0a7a3b18bcb73d3458989e5d497f73dc4de8eca81",
+    "artifacts/manifests/dataset_manifest.json": "22bcb7b6993461c8b3551993545d932c8f15e01547906aca1416f170de66909b",
+    "artifacts/model_checkpoints/recovery/conformal.json": "3b44f6c212dfd5895dde286784c2c2689f32f55c467dfed245a247db5a4a6d91",
+    "artifacts/model_checkpoints/recovery/gbm_recovery.txt": "1b2ff791349df6171b4ba82947f0dda9aefdcf08ee746cdea276a941df29b776",
+    "artifacts/model_checkpoints/recovery/seasonal_profiles.npz": "941291cb3ca4b5f6b4f6c2b60103fae3d3a7268b9e44408abc33d148094a229f",
+    "artifacts/model_checkpoints/recovery/tobit_recovery.json": "f5e2ab8eb5a18c67104b0f06d353e8504233231a1ad5304594af24fb1a51a9af",
+    "artifacts/recovery/daily_recovery.parquet": "d08488ab0d5f2d9033e449263123b32cb4206cd5587539be4c13cb478d0e940b",
+    "artifacts/recovery/recovery_report.json": "3dde2bf309af8443c3ab83a63bb6e3f03d03ebacc726d4060c11d7227da9307c",
+    "artifacts/recovery/selection.json": "ce4b60674b09cf7760b3fa812dcf07c5ccfc99606520dfaaa32f53a670cb3ff8",
+    "artifacts/recovery/series_recovery.csv": "405bdde3550580b430665b4bbe40f6b0f831495b90dc31aaba4b54030f1162a7",
+    "artifacts/reports/data_quality/data_quality_log.csv": "8a617b2f02764a45051fd1605a4e79abb620dd7fb58d42ace25de83c372b4805",
+    "artifacts/reports/data_quality/data_quality_report.md": "f768dec00830bc50ce54d8a0511558fb1555c8b6fc1bf838fba59b7205ec1e12",
+    "artifacts/reports/profiling/per_date.csv": "6fb8b8961a043da9d60acf6f6d21f7de7a56d85042000e3427a9e8be7c4ca077",
+    "artifacts/reports/profiling/profile.json": "fc0e5badfa1fcd6a786054a47cc65e00005c33504ecf6b5823df5edd4a824d50",
+    "artifacts/reports/profiling/series_summary.parquet": "d9cd3e4da9302ad10958f911ec94dc023230ea906ffbbe2bc62ce9c64647e7f0"
+  }
+}
