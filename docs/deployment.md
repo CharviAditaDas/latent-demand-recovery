@@ -27,30 +27,38 @@ serving tables, so it works even before Neon is connected.
 Credentials exist only in the local git-ignored `.env` (`DATABASE_URL` = `ldr_app`,
 `DATABASE_ADMIN_URL` = owner) and, for production, in Streamlit Secrets (`DATABASE_URL` only).
 
-## 0a. Final-phase upgrade (2026-11-14): prepared, not yet applied to Neon
+## 0a. Final-phase upgrade (2026-11-14): schema applied, serving data pending
 
-The final phase changes the serving data (sim-1.1) and adds migration `003_final_phase`. As of 2026-11-14 the Neon database still
-holds the previous state (migrations `001`, `002`; sim-1.0 data; 3 saved manager decisions). It was inspected read-only and not
-modified: the final-phase session could not open PostgreSQL connections, and replacing serving data needs the owner's go-ahead.
+The final phase changes the serving data (sim-1.1) and adds migration `003_final_phase`.
 
-| Item | Value |
+| Step | State on 2026-11-14 |
 |---|---|
-| Migration | `db/migrations/003_final_phase.sql`: **additive only** (new nullable columns on `simulation_runs` and `scenario_value`; new tables `quantile_eval`, `forecast_quantile_extension`, `simulation_daily`). Nothing is dropped or renamed; `users`, `manager_decisions` and `decision_history` are untouched |
-| Serving data after the upgrade | 1,100,469 rows in 24 serving tables, about 185 MB (free-plan branch limit 512 MB). Phase 1–3 tables (`recovery_results`, `recovery_runs`, `forecast_results`, `forecast_runs`, cohort tables) reload with identical content |
-| Rehearsal | On a local PostgreSQL 16 the exact production path was replayed: old schema and the 955,548 old rows plus a saved manager decision → `python scripts/ingest_neon.py --replace` → migration 003 applied, serving tables reloaded, the manager decision and its history preserved. `validate()` passed 18/18 checks and the live tests passed 16/16 (all 11 pages render from the database) |
+| Target verified | Organization "Bharat" (`org-withered-cherry-82984086`), project `latent-demand-recovery` (`falling-sunset-49640331`), branch `main`, database `ldr`, owner role `ldr_owner`. Before any change: migrations `001`, `002`; 955,548 serving rows whose checksums equal the committed pre-final-phase artifacts; 3 manager decisions (ids 16, 17, 18) with 3 history rows |
+| Migration `003_final_phase` | **Applied** in one transaction through the Neon integration. Additive only (new nullable columns on `simulation_runs` and `scenario_value`; new tables `quantile_eval`, `forecast_quantile_extension`, `simulation_daily`, readable by `ldr_app`). Afterwards the production schema is column-for-column identical to the rehearsal schema, the existing data checksums are unchanged and the 3 manager decisions are intact. The previously deployed app code was tested against this intermediate state (15/15 live-style tests on a replica) |
+| Serving data (sim-1.1, forecast-1.1 tables) | **Not yet loaded.** It needs a PostgreSQL connection from a machine that holds `DATABASE_ADMIN_URL`; the cloud session that applied the migration could not open one (port 5432 is not reachable from it, and bulk data cannot go through the SQL-statement integration) |
 
-**Order of operations when adopting the final phase** (the new app code needs the new tables, and the old app code does not accept the new daily inputs):
+**Loading the serving data (production path).** `--upgrade` stages every artifact, compares it with the live table by primary key and
+writes only rows that are new, different or gone, all in **one transaction**. It rolls back unless the user tables are byte-for-byte
+unchanged, no frozen Phase 1–3 table was written and every table ends with the artifact's row count.
 
-1. Merge the final-phase branch into `main`.
-2. Immediately run, from a machine with `DATABASE_ADMIN_URL` in `.env`:
-   ```bash
-   python scripts/ingest_neon.py --replace   # applies 003, reloads serving tables; never touches user tables
-   python scripts/validate_neon.py           # expect 18/18
-   ```
-3. Reboot the Streamlit app.
+```bash
+python scripts/ingest_neon.py --upgrade --dry-run   # report only, rolled back
+python scripts/ingest_neon.py --upgrade             # commit
+python scripts/validate_neon.py                     # expect 18/18
+LDR_NEON_TESTS=1 pytest tests/integration/test_neon.py   # expect 16 passed
+```
 
-Until step 2 is done the deployed app (old code on `main`) keeps working against the old data. Without `DATABASE_URL` the app
-always works from the committed serving tables, which are already the final-phase ones.
+Rehearsal on a local PostgreSQL 16 seeded with the exact production state (same checksums, the 3 manager decisions with their ids):
+144,921 rows inserted, 283,166 updated, 0 deleted, 672,382 left untouched, in about 17 s. All ten Phase 1–3 tables (`stores`, `skus`,
+`store_skus`, cohort tables, `recovery_runs`, `recovery_results`, `forecast_runs`, `forecast_results`) had zero writes. A second run was a
+no-op. `validate()` passed 18/18 and the live tests 16/16; the manager decisions and their history were unchanged. Result: 1,100,469 rows
+in 24 serving tables.
+
+`--replace` (truncate and reload everything) still exists for rebuilding a scratch database. Do not use it on production: it is not
+atomic and it rewrites the Phase 1–3 tables.
+
+**Order of operations** (the new app code needs the new data, and the old app code does not accept the new daily inputs):
+load the serving data, validate, then merge the final-phase code into `main` and reboot the Streamlit app.
 
 ## 1. Neon (free plan)
 1. Create **one** Neon project (free plan) with one database. Do not enable billing.
@@ -59,7 +67,7 @@ always works from the committed serving tables, which are already the final-phas
 4. Create the schema and load data:
    ```bash
    python scripts/ingest_neon.py            # applies db/migrations/*.sql, then COPY-loads artifacts/app/*.parquet
-   python scripts/ingest_neon.py --replace  # reload serving tables (user tables are never truncated)
+   python scripts/ingest_neon.py --upgrade  # later releases: atomic, writes only rows that differ (see §0a)
    ```
 
 Expected size is about 150 MB, well below the 0.5 GB free-plan limit. The raw hourly dataset is never loaded.

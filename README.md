@@ -69,7 +69,7 @@ python scripts/package_results.py         # Phase 9
 python scripts/export_powerbi.py          # Phase 12
 python scripts/write_final_phase_report.py  # docs/results_final_phase.md, tables, figures
 python scripts/export_daily_trajectories.py --out trajectories.parquet   # optional: every daily order of every cell
-python scripts/ingest_neon.py             # Phase 10 (needs DATABASE_URL in .env)
+python scripts/ingest_neon.py             # Phase 10 (needs DATABASE_ADMIN_URL in .env; --upgrade on a loaded database)
 streamlit run app/streamlit/Home.py       # Phase 11
 ```
 
