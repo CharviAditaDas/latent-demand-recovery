@@ -122,7 +122,7 @@ if regime == "B":
                    "was trained on, so these values lean in favour of recovery.", "warn")
 else:
     ui.callout(st, f"<b>{ui.tip('Regime A')}, the known-demand reference.</b> Only store-SKUs whose test days were all stockout-free are used, so demand is known on "
-                   "every simulated day. It is a reference experiment on a small, low-stockout subset, not proof about natural stockouts.", "info")
+                   "every simulated day. It is a reference experiment on a small subset with no stockout in the test window, not proof about natural stockouts.", "info")
 g = sv[(sv.regime == regime) & (sv.window_name == rwin) & (sv.intensity == inten) & (sv.lead_time == L)]
 cell = g[(g.cost_ratio == ratio) & (g.shelf_life == shelf)]
 rr = runs[runs.scenario_id.isin(cell.scenario_id)].set_index("pipeline")
