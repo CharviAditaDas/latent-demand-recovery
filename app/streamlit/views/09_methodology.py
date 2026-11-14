@@ -91,17 +91,19 @@ sim = R.get("simulation", {})
 with step(7, "Inventory experiment", "Newsvendor ordering at the critical ratio, simulated daily with FEFO batches and shelf-life expiry. "
                                     "Sales = min(demand, stock); 7-day unscored warm-up; identical conditions for both signals. "
                                     f"Regime A uses {sim.get('regime_a', {}).get('n_series', 0)} known-demand store-SKUs; Regime B uses the full cohort."):
-    st.markdown("- Cost ratios Cu/Co ∈ {0.25, 0.5, 1, 2, 4}; shelf life ∈ {1, 3, 5, 7} days; lead time ∈ {1, 2} days (0 ≡ 1).\n"
+    st.markdown("- Cost ratios Cu/Co ∈ {0.25, 0.5, 1, 2, 4}, ordered at the exact critical-ratio quantiles Q20, Q33.3, Q50, Q66.7, Q80; "
+                "shelf life ∈ {1, 3, 5, 7} days; lead time 1 day (a 2-day lead time is kept as a secondary sensitivity; 0 ≡ 1).\n"
+                "- A new order is placed every day from the T+1 forecast and the current inventory position: order = max(0, quantile − position).\n"
                 "- Regime A: known demand on fully observable days; artificial stockouts imposed on the forecasting history at four intensities.\n"
                 "- Regime B: reconstructed demand (observed or recovered). It is not ground truth.")
 
-with step(8, "Economic evaluation", f"Normalized total cost NTC = Cu × lost sales + spoilage; REV = relative reduction vs the raw policy, with paired bootstrap "
-                                   f"95% CIs over store-SKUs. {ui.esc(ui.ECON_LABEL)}"):
+with step(8, "Economic evaluation", f"Normalized Total Cost NTC = (Cu × lost sales + spoilage) ÷ demand; ΔNTC% (REV) = relative reduction vs the raw policy, "
+                                   f"with paired bootstrap 95% CIs over store-SKU series. {ui.esc(ui.ECON_LABEL)}"):
     sv = F["sv"]
     st.dataframe(sv.groupby(["regime", "window_name", "intensity", "lead_time"]).agg(
         scenarios=("rev", "size"), mean_rev=("rev", "mean"), ci_above_zero=("rev_ci_low", lambda x: int((x > 0).sum())),
         ci_below_zero=("rev_ci_high", lambda x: int((x < 0).sum()))).reset_index(), hide_index=True, width="stretch",
-        column_config={"mean_rev": st.column_config.NumberColumn("mean REV", format="percent")})
+        column_config={"mean_rev": st.column_config.NumberColumn("mean ΔNTC% (REV)", format="percent")})
 
 ui.section(st, "Limitations", "What this analysis does not claim")
 ui.render(st, '<div class="ldr-grid two">' + "".join(f'<div class="ldr-card"><div class="ldr-sub" style="color:#334155">{t}</div></div>' for t in (

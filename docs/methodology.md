@@ -8,6 +8,10 @@ choice was made. It is marked **[IMPL D-xxx]**, recorded in `docs/decision_log.m
 owner review. No value in this document was tuned on validation, internal-test or external
 results.
 
+**Final-phase addendum:** the owner's final-phase directive of **2026-11-14** froze the ordering,
+simulation and business-value specification. It is recorded in **§19**, which supersedes the
+statements it names in §11, §12 and §16 and leaves everything else in this document unchanged.
+
 ---
 
 ## 1. Research questions [OWNER]
@@ -387,3 +391,152 @@ A run is **invalid** and excluded from results if:
 - **L-4:** shelf life and lead time are scenarios, not facts.
 - **L-5:** Regime B demand is reconstructed.
 - **L-6:** Regime A covers only fully observable windows, which are biased toward lower stockout.
+
+## 19. Final-phase addendum (owner directive 2026-11-14) [OWNER + IMPL D-032…D-038]
+
+Sections 1–10 (data, cohort, recovery) and the forecast-1.0 results of §11 are frozen and were not
+re-run. This addendum specifies the decision quantiles, the rolling ordering policy, the
+simulation and the business-value analysis of the final phase. Results are in
+`docs/results_final_phase.md`.
+
+### 19.1 Decision quantiles (forecast-1.1) [D-032]
+
+- **What is new:** direct LightGBM quantile models at the exact critical ratios **Q20 (0.20),
+  Q33.3 (1/3), Q66.7 (2/3) and Q80 (0.80)**, for **all seven horizons T+1…T+7**, for **both
+  pipelines** (A: raw sales; B: recovered demand).
+- **What is reused:** **Q50** is the frozen forecast-1.0 median. It is not refitted.
+- **Framework:** exactly forecast-1.0 (§11): the same features, the same fixed hyperparameters
+  (400 trees, learning rate 0.05, 31 leaves, and so on), no tuning, no early stopping, the same
+  training origins, and the same seed scheme (4000 + slot·10 + h, identical across pipelines).
+  The only intended difference between the pipelines is the demand target.
+- **No interpolation, no nearest-quantile substitution.** The rounded 0.3333/0.6667 models of
+  forecast-1.0 (D-021) are not used by the decision layer any more. Forecast-1.0 itself is left
+  untouched: the extension run rebuilds it only as a working cache and verifies it against the
+  committed model hashes and display forecasts before use.
+- **Fits:** a *dev* fit (targets in TRAIN) for VALIDATION origins 55–62, and a *final* fit (targets
+  in TRAIN ∪ VALIDATION, last target day 69) for INTERNAL TEST origins 69–82, the EXTERNAL origin 89
+  and every decision origin 69–95 of the simulation. No model sees a target day after day 69.
+- **Crossing [D-033]:** the four new levels are moved by the smallest amount (L2 projection) onto
+  q20 ≤ q33 ≤ q50 ≤ q67 ≤ q80 with the frozen q50 held fixed, then floored at 0. The frozen
+  quantiles are never modified. Crossing rates are reported.
+- **Evaluation:** pinball loss and empirical coverage (share of observations at or below the
+  forecast) for every decision quantile, horizon, pipeline and segment.
+  - *Primary target:* observed sales on observable target days, the Phase 3 scoring mask,
+    identical for both pipelines.
+  - *Diagnostic target:* the Regime B evaluation demand on every target day. It is reconstructed,
+    not ground truth, and on censored days it is the signal Pipeline B is trained on.
+  - These are diagnostics. No model, feature or hyperparameter is selected with them, and no
+    inventory result is ever used to select or tune a forecasting model.
+
+### 19.2 Newsvendor mapping [D-032] (supersedes the rounded levels of §12)
+
+| Cu/Co | CR = Cu/(Cu+Co) | forecast quantile |
+|---|---|---|
+| 0.25 | 0.20 | Q20 |
+| 0.50 | 1/3 | Q33.3 |
+| 1.00 | 0.50 | Q50 |
+| 2.00 | 2/3 | Q66.7 |
+| 4.00 | 0.80 | Q80 |
+
+There are exactly these five cost scenarios. Any other ratio is rejected by the code.
+
+### 19.3 Rolling daily ordering
+
+For every store-SKU and every simulated day t:
+
+1. **Start of day t:** the order placed at the end of day t−1 arrives (lead time 1 day) as a new
+   batch that can be sold on days t…t+S−1.
+2. Demand of day t occurs and is served **FEFO** (earliest-expiring batch first).
+   Sales = min(demand, available stock); lost sales = demand − sales.
+3. **End of day t:** units at the end of their last usable day expire and are recorded as
+   spoilage. The end-of-day on-hand is recorded.
+4. The **T+1 forecast made at origin t** is read at the quantile of the cost ratio. It uses only
+   information available through day t.
+5. **Order_t = max(0, Q*_t − InventoryPosition_t)**, where Q*_t is that forecast quantile and the
+   inventory position is the usable on-hand after tonight's expiry plus stock on order (nothing is
+   on order under next-day delivery). The order is never negative and arrives at the start of t+1.
+
+A new decision is taken every day; no order is fixed in advance for the period. The simulator
+records the inventory position and the order-up-to level of every decision. Its dynamics are those
+of §13 (unchanged). The decision for day t never reads demand, sales, inventory, forecasts or
+outcomes of a later day (tested by changing the future and checking that nothing up to t moves).
+The evaluation is open-loop (limitation L-3): forecasts use the dataset history, not the
+simulator's own sales.
+
+### 19.4 Simulation design (unchanged from §13–§14, restated)
+
+- Daily end-of-day review; lead time **1 day**; **FEFO**; shelf lives **1, 3, 5, 7 days**, run
+  separately; **7-day burn-in**, simulated but not scored; zero initial stock.
+- **Primary grid per demand regime:** 2 pipelines × 5 cost ratios × 4 shelf lives = 40
+  pipeline/scenario cells, that is 20 paired raw-vs-recovered comparisons.
+- **Regime B, main natural-stockout experiment:** the realized demand of both policies is the
+  frozen evaluation demand (observed sales on observable days, recovered demand otherwise), on the
+  internal-test window (days 70–89, scored 77–89) and on the external holdout (days 83–96, scored
+  90–96). All 5,000 cohort series.
+- **Regime A, known-demand reference:** the cohort series whose 20 internal-test days are all
+  observable, so demand is known on every simulated day (§14). It is a reference experiment on a
+  low-stockout subset; it is not evidence about natural stockouts. The NONE intensity is the plain
+  reference; LOW/MEDIUM/HIGH add artificial censoring to the forecast history.
+- **Identical conditions:** for a given series, day, shelf life, cost ratio and regime, both
+  policies face the same realized demand, window, burn-in, lead time, shelf life and initial
+  state. Only the forecast signal differs. The simulation has no random component.
+- **Lead time 2 [D-036]:** the L = 2 runs of D-029 are kept as a secondary sensitivity outside
+  the primary grid.
+
+### 19.5 Business-value metrics [D-034, D-035] (supersedes the NTC definition of §16)
+
+All metrics use scored days only and pool sums over series.
+
+- **Normalized Total Cost (primary):** NTC = (Cu·ΣLostSales + Co·ΣSpoilage) / ΣDemand, with Co = 1.
+- **ΔNTC%** = (NTC_raw − NTC_recovered) / NTC_raw × 100. Positive: the recovered-demand policy has
+  the lower NTC. About 0: no meaningful difference. Negative: it has the higher NTC. Because both
+  policies face the same demand, ΔNTC% = 100 × REV (the sim-1.0 name).
+- **Secondary (mechanisms):** lost sales and lost-sales rate (ΣLost/ΣDemand); fill rate
+  (ΣSales/ΣDemand); spoilage; spoilage rate per received unit (ΣSpoilage/ΣReceived) and per unit
+  of demand (ΣSpoilage/ΣDemand); average inventory exposure (mean end-of-day on-hand per series);
+  order quantity (total and mean daily order); order divergence (share of daily orders that
+  differ materially, ≥ 10% or ≥ 1 unit; mean absolute difference; relative difference in total
+  order volume).
+- A zero denominator gives NA, never 0. No value is converted to AED, USD or any currency.
+
+### 19.6 Statistical comparison [D-037]
+
+- **Unit:** the store-SKU series. Raw and recovered outcomes of a series are a pair.
+- **Paired bootstrap per cell:** draw the series with replacement; each drawn series contributes
+  its raw outcome, its recovered outcome and its demand together; recompute the pooled NTC_raw,
+  NTC_recovered and ΔNTC%. 1,000 replicates, seed 7000, percentile 95% interval. Days are never
+  resampled independently.
+- **Interpretation rule:** interval entirely above 0: evidence of lower cost with recovered
+  demand. Interval contains 0: no statistically clear difference. Interval entirely below 0:
+  evidence of higher cost with recovered demand. Intervals and effect sizes are primary; no single
+  p-value is used.
+- **Multiple cells:** the grid is a predefined sensitivity analysis. No multiple-testing
+  correction is applied, and no single favourable cell is reported as the overall result. The
+  conclusion rests on consistency, magnitude and intervals across cost ratios and shelf lives.
+
+### 19.7 Reproducibility and artifacts [D-038]
+
+- Run order: `scripts/run_quantile_extension.py` → `scripts/run_simulation.py` →
+  `scripts/package_results.py` → `scripts/write_final_phase_report.py`. Each experiment run is
+  registered with its code commit, configuration hash, seeds and versions, and must come from a
+  clean working tree.
+- Forecast artifacts: `artifacts/forecast/quantile_extension_report.json`,
+  `quantile_extension_eval.csv`, `newsvendor_quantiles_display.parquet` (seven horizons at
+  origins 82 and 89) and `newsvendor_quantiles_h1.parquet` (the T+1 decision quantiles of every
+  decision origin 69–95).
+- Simulation artifacts: `artifacts/simulation/business_value_grid.csv` (the complete grid),
+  `scenario_results.csv`, `segment_results.csv`, `series_results_L1.parquet`,
+  `daily_portfolio.csv`, `whatif_inputs.parquet` (demand and order-up-to level of every decision
+  day), `daily_orders_reference.parquet`, `decisions.parquet` and `simulation_report.json`.
+- Every daily order of every cell replays exactly from `whatif_inputs.parquet` with
+  `scripts/export_daily_trajectories.py`; the full set is about 73 MB and is therefore exported on
+  demand.
+
+### 19.8 Scope of the conclusions
+
+The results hold for this frozen 5,000-series cohort, this dataset and period, this recovery
+method, this forecasting framework, these five cost ratios, these four shelf lives and this
+simulation design. They are normalized and relative. They do not establish monetary savings,
+real-world causal savings, general retail applicability, or perfect recovery of demand during
+natural stockouts. Recovery changes the centring of the forecast signal; Phase 3 did not show a
+lower forecast error, and nothing in the final phase should be read as "better accuracy".

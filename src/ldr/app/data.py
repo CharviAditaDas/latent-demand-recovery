@@ -19,7 +19,7 @@ APP = ARTIFACTS_DIR / "app"
 SMALL_TABLES = (
     "stores", "skus", "store_skus", "cohorts", "cohort_members", "cohort_representativeness", "experiment_runs",
     "model_versions", "recovery_runs", "forecast_runs", "scenarios", "simulation_runs", "scenario_value",
-    "segment_results", "portfolio_indicators", "app_metadata",
+    "segment_results", "portfolio_indicators", "app_metadata", "quantile_eval", "simulation_daily",
 )
 
 
@@ -103,6 +103,10 @@ class Repository:
 
     def forecast_series(self, store_id: int, product_id: int) -> pd.DataFrame:
         return self._series_rows("forecast_results", store_id, product_id).sort_values(["origin_day", "horizon"])
+
+    def decision_quantile_series(self, store_id: int, product_id: int) -> pd.DataFrame:
+        """Decision quantiles (Q20, Q33.3, Q50, Q66.7, Q80) for the seven horizons at the display origins."""
+        return self._series_rows("forecast_quantile_extension", store_id, product_id).sort_values(["origin_day", "horizon"])
 
     def decisions_series(self, store_id: int, product_id: int) -> pd.DataFrame:
         return self._series_rows("decision_recommendations", store_id, product_id)
@@ -219,6 +223,7 @@ def research_reports() -> dict:
         "recovery": j(ARTIFACTS_DIR / "recovery" / "recovery_report.json"),
         "selection": j(ARTIFACTS_DIR / "recovery" / "selection.json"),
         "forecast": j(ARTIFACTS_DIR / "forecast" / "forecast_report.json"),
+        "quantile_extension": j(ARTIFACTS_DIR / "forecast" / "quantile_extension_report.json"),
         "simulation": j(ARTIFACTS_DIR / "simulation" / "simulation_report.json"),
         "manifest": j(ARTIFACTS_DIR / "manifests" / "dataset_manifest.json"),
     }

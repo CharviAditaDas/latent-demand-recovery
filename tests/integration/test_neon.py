@@ -30,7 +30,7 @@ def test_repository_reads_from_neon():
     assert len(ss) == 5000
     s, p = int(ss.store_id.iloc[0]), int(ss.product_id.iloc[0])
     assert len(repo.recovery_series(s, p)) == 97
-    assert len(repo.whatif_series(s, p)) == 14
+    assert len(repo.whatif_series(s, p)) == 27  # daily policy inputs for days 70-96
     assert len(repo.forecast_series(s, p)) == 14
     assert repo.metadata()["cohort_id"] == "COH-5000-7f0b57bf"
 

@@ -18,7 +18,7 @@ LOAD_ORDER = (
     "stores", "skus", "store_skus", "cohorts", "cohort_members", "cohort_representativeness", "experiment_runs",
     "model_versions", "recovery_runs", "recovery_results", "forecast_runs", "forecast_results", "scenarios",
     "simulation_runs", "scenario_value", "segment_results", "simulation_results", "decision_recommendations",
-    "whatif_inputs", "portfolio_indicators", "app_metadata",
+    "whatif_inputs", "portfolio_indicators", "quantile_eval", "forecast_quantile_extension", "simulation_daily", "app_metadata",
 )
 USER_TABLES = ("users", "manager_decisions", "decision_history")
 

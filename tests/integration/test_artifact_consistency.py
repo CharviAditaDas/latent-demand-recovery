@@ -14,7 +14,8 @@ needs_app = pytest.mark.skipif(not (APP / "whatif_inputs.parquet").exists(), rea
 
 
 def _schema_columns() -> dict:
-    sql = (REPO_ROOT / "db" / "migrations" / "001_init.sql").read_text(encoding="utf-8")
+    """Columns per table after every migration (CREATE TABLE plus additive ALTER TABLE ... ADD COLUMN)."""
+    sql = "\n".join(p.read_text(encoding="utf-8") for p in sorted((REPO_ROOT / "db" / "migrations").glob("*.sql")))
     out = {}
     for m in re.finditer(r"CREATE TABLE IF NOT EXISTS (\w+) \((.*?)\n\);", sql, re.S):
         cols = []
@@ -27,6 +28,8 @@ def _schema_columns() -> dict:
                 if tok and tok[0] not in ("PRIMARY", "FOREIGN", "CHECK"):
                     cols.append(tok[0])
         out[m.group(1)] = set(cols)
+    for m in re.finditer(r"ALTER TABLE (\w+) ADD COLUMN IF NOT EXISTS (\w+)", sql):
+        out[m.group(1)].add(m.group(2))
     return out
 
 

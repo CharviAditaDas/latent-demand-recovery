@@ -38,7 +38,9 @@ def main() -> None:
     rrep = json.loads((ARTIFACTS_DIR / "recovery" / "recovery_report.json").read_text(encoding="utf-8"))
     sel = json.loads((ARTIFACTS_DIR / "recovery" / "selection.json").read_text(encoding="utf-8"))["selected_method"]
     frep = json.loads((ARTIFACTS_DIR / "forecast" / "forecast_report.json").read_text(encoding="utf-8"))
+    qrep = json.loads((ARTIFACTS_DIR / "forecast" / "quantile_extension_report.json").read_text(encoding="utf-8"))
     SIM = ARTIFACTS_DIR / "simulation"
+    srep = json.loads((SIM / "simulation_report.json").read_text(encoding="utf-8"))
 
     # ---- dimension tables
     w(members.select("store_id", "city_id").unique("store_id").sort("store_id"), "stores")
@@ -89,6 +91,10 @@ def main() -> None:
         for k, hsh in hashes.items():
             mv.append({"model_version_id": f"forecast-{p}-{k}-1.0", "kind": "forecast", "name": f"lightgbm_{p}_{k}", "version": "forecast-1.0",
                        "checkpoint_path": None, "content_hash": hsh, "experiment_id": exp_fc, "trained_on": "origins with targets in days 0-69"})
+    for p, hashes in qrep["model_hashes"].items():  # forecast-1.1 decision-quantile models (final fit)
+        for k, hsh in hashes["final"].items():
+            mv.append({"model_version_id": f"forecast-{p}-{k}-1.1", "kind": "forecast", "name": f"lightgbm_{p}_{k}", "version": qrep["version"],
+                       "checkpoint_path": None, "content_hash": hsh, "experiment_id": qrep["experiment_id"], "trained_on": "origins with targets in days 0-69"})
     w(pl.DataFrame(mv), "model_versions")
 
     # ---- recovery
@@ -136,6 +142,12 @@ def main() -> None:
     w(pl.DataFrame(fr, infer_schema_length=None), "forecast_runs")
     fd = pl.read_parquet(ARTIFACTS_DIR / "forecast" / "forecast_display.parquet")
     w(fd.with_columns(pl.col("origin_day").cast(pl.Int16), pl.col("horizon").cast(pl.Int16), pl.col("target_day").cast(pl.Int16)), "forecast_results")
+    # decision-quantile extension (forecast-1.1): evaluation and the seven-horizon decision quantiles at the display origins
+    qe = pl.read_csv(ARTIFACTS_DIR / "forecast" / "quantile_extension_eval.csv")
+    w(qe.select("target", "segment", "pipeline", pl.col("horizon").cast(pl.Int16), "quantile_label", "quantile_name", "quantile", "model_version", "fit",
+                pl.col("n_scored").cast(pl.Int32), "pinball_loss", "coverage", "coverage_strict", "coverage_gap", "mean_forecast", "mean_observed",
+                "pinball_loss_unadjusted", pl.lit(qrep["experiment_id"]).alias("experiment_id")), "quantile_eval")
+    w(pl.read_parquet(ARTIFACTS_DIR / "forecast" / "newsvendor_quantiles_display.parquet"), "forecast_quantile_extension")
 
     # ---- simulation
     sc = pl.read_csv(SIM / "scenario_results.csv", infer_schema_length=None)
@@ -143,10 +155,15 @@ def main() -> None:
                      "shelf_life", "lead_time", "scored_days").unique("scenario_id", maintain_order=True)
     w(scen, "scenarios")
     w(sc.filter(pl.col("pipeline") != "REV").select("scenario_id", "pipeline", "ntc", "demand", "sales", "lost", "spoilage", "received", "fill_rate",
-                                                    "lost_sales_rate", "spoilage_rate", pl.col("exposure_mean_on_hand").alias("inventory_exposure"), "orders"),
+                                                    "lost_sales_rate", "spoilage_rate", pl.col("exposure_mean_on_hand").alias("inventory_exposure"), "orders",
+                                                    pl.col("n_series").cast(pl.Int32), "ntc_normalized", "spoilage_per_demand", "mean_daily_order"),
       "simulation_runs")
     w(sc.filter(pl.col("pipeline") == "REV").select("scenario_id", "rev", "rev_ci_low", "rev_ci_high", "share_series_rev_positive",
-                                                    "share_decisions_material_order_change", "delta_lost", "delta_spoilage"), "scenario_value")
+                                                    "share_decisions_material_order_change", "delta_lost", "delta_spoilage",
+                                                    pl.col("n_series").cast(pl.Int32), "delta_ntc_pct", "delta_ntc_pct_ci_low", "delta_ntc_pct_ci_high", "verdict",
+                                                    pl.col("n_boot").cast(pl.Int32), "mean_abs_order_diff", "rel_total_order_diff",
+                                                    "share_orders_higher_recovered", "share_orders_lower_recovered"), "scenario_value")
+    w(pl.read_csv(SIM / "daily_portfolio.csv").with_columns(pl.col("day").cast(pl.Int16)), "simulation_daily")
     w(pl.read_csv(SIM / "segment_results.csv", infer_schema_length=None).select(
         "scenario_id", "segment_type", pl.col("segment").cast(pl.Utf8), "n_series", "ntc_raw", "ntc_recovered", "rev", "fill_rate_raw",
         "fill_rate_recovered", "spoilage_rate_raw", "spoilage_rate_recovered"), "segment_results")
@@ -206,7 +223,11 @@ def main() -> None:
     w(out, "portfolio_indicators")
     meta = {"cohort_id": cm["cohort_id"], "recovery_method": sel, "default_scenario": DEFAULT_SCENARIO, "date0": str(date0),
             "decision_day": "89", "decision_date": str(date0 + timedelta(days=89)), "external_first_date": str(date0 + timedelta(days=90)),
-            "units": "normalized sales units (dataset global normalization)", "economics_label": "normalized, relative, counterfactual, scenario-based (not AED/USD)"}
+            "units": "normalized sales units (dataset global normalization)", "economics_label": "normalized, relative, counterfactual, scenario-based (not AED/USD)",
+            "simulation_version": srep["version"], "simulation_experiment_id": srep["experiment_id"],
+            "forecast_extension_version": qrep["version"], "forecast_extension_experiment_id": qrep["experiment_id"],
+            "primary_lead_time": str(srep["primary_lead_time"]), "bootstrap_replicates": str(srep["bootstrap"]["n_boot"]),
+            "ntc_definition": "NTC = (Cu x lost sales + Co x spoilage) / demand; delta NTC % = (NTC raw - NTC recovered) / NTC raw x 100"}
     w(pl.DataFrame({"key": list(meta), "value": [str(v) for v in meta.values()]}), "app_metadata")
     print({p.stem: round(p.stat().st_size / 1e6, 2) for p in sorted(APP.glob("*.parquet"))})
     print("DRI", dict(zip(*np.unique(dri, return_counts=True))), "flags", {k: int(v.sum()) for k, v in flags.items()})

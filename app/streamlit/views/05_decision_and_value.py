@@ -62,9 +62,9 @@ if len(dd):
 items += [
     {"label": "4 · Fill rate", "raw": fmt_pct(rr.loc["raw", "fill_rate"]), "rec": fmt_pct(rr.loc["recovered", "fill_rate"]), "term": "Fill rate",
      "chip": ui.delta_chip(rr.loc["raw", "fill_rate"], rr.loc["recovered", "fill_rate"], "higher"), "meaning": "Share of demand served from stock."},
-    {"label": "5 · Normalized cost", "raw": fmt_num(rr.loc["raw", "ntc"], 0), "rec": fmt_num(rr.loc["recovered", "ntc"], 0), "term": "NTC",
-     "chip": ui.delta_chip(rr.loc["raw", "ntc"], rr.loc["recovered", "ntc"], "lower", kind="num", digits=0),
-     "meaning": "Cu × lost sales + spoilage, over the scored days."},
+    {"label": "5 · Normalized Total Cost", "raw": fmt_num(rr.loc["raw", "ntc_normalized"], 4), "rec": fmt_num(rr.loc["recovered", "ntc_normalized"], 4), "term": "NTC",
+     "chip": ui.delta_chip(rr.loc["raw", "ntc_normalized"], rr.loc["recovered", "ntc_normalized"], "lower", kind="num", digits=4),
+     "meaning": "(Cu × lost sales + spoilage) ÷ demand, over the scored days."},
 ]
 ui.compares(st, items)
 status = {"positive": ("pos", "lower cost with recovered demand"), "negative": ("neg", "higher cost with recovered demand"),
@@ -72,9 +72,9 @@ status = {"positive": ("pos", "lower cost with recovered demand"), "negative": (
 stt = "positive" if srow.rev_ci_low > 0 else ("negative" if srow.rev_ci_high < 0 else "uncertain")
 tone, txt = status[stt]
 ui.render(st, f"""<div class="ldr-card" style="display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between">
-<div><div class="ldr-crumb">Recovery value {ui.info('REV')}</div><div style="font-size:2.2rem;font-weight:800;color:{ui.TONES[tone]};letter-spacing:-.02em">
+<div><div class="ldr-crumb">Recovery value · ΔNTC% {ui.info('REV')}</div><div style="font-size:2.2rem;font-weight:800;color:{ui.TONES[tone]};letter-spacing:-.02em">
 {fmt_pct(srow.rev, signed=True)}</div><div class="ldr-sub">95% CI {fmt_pct(srow.rev_ci_low, signed=True)} to {fmt_pct(srow.rev_ci_high, signed=True)} · {ui.badge(txt, tone)}</div></div>
-<div style="max-width:560px" class="ldr-sub">Positive REV means the recovered-demand policy had the lower normalized mismatch cost in this scenario. {fmt_pct(srow.share_series_rev_positive)} of store-SKUs have a positive individual REV. {ui.esc(ui.ECON_LABEL)}</div></div>""")
+<div style="max-width:560px" class="ldr-sub">Positive ΔNTC% (REV) means the recovered-demand policy had the lower Normalized Total Cost in this scenario. {fmt_pct(srow.share_series_rev_positive)} of store-SKUs have a positive individual REV. {ui.esc(ui.ECON_LABEL)}</div></div>""")
 ui.callout(st, "<b>How to read Regime B.</b> On stockout days, the evaluation demand is the same recovered estimate that feeds the recovered pipeline, "
                "so these values lean optimistic. The controlled known-demand test (Regime A) is in the Scenario Lab.", "warn")
 
@@ -107,23 +107,28 @@ ui.compares(st, [
     {"label": "Inventory exposure", "raw": fmt_num(rr.loc["raw", "inventory_exposure"], 3), "rec": fmt_num(rr.loc["recovered", "inventory_exposure"], 3),
      "chip": ui.delta_chip(rr.loc["raw", "inventory_exposure"], rr.loc["recovered", "inventory_exposure"], "lower", kind="num", digits=3),
      "meaning": "Mean end-of-day stock per store-SKU (normalized units)."},
+    {"label": "Mean daily order", "raw": fmt_num(rr.loc["raw", "mean_daily_order"], 3), "rec": fmt_num(rr.loc["recovered", "mean_daily_order"], 3), "term": "Order divergence",
+     "chip": f'<span class="ldr-chip c-rec">{srow.rel_total_order_diff * 100:+.1f}% order volume</span>',
+     "meaning": f"{fmt_pct(srow.share_decisions_material_order_change)} of daily orders differ materially."},
 ])
 
+w0, w1 = whatif.WINDOWS[window]
 ui.section(st, "What happens after the order?", "Day-by-day outcome for one store-SKU",
-           "Seven unscored warm-up days, then the scored external-holdout week. Both policies face exactly the same demand.")
+           f"Seven unscored warm-up days, then the scored days {w0 + 7}–{w1} of the {'external-holdout' if window == 'external' else 'internal-test'} window. "
+           "A new order is placed every day. Both policies face exactly the same demand.")
 if lead != 1:
     ui.callout(st, "The day-by-day view uses next-day delivery (lead time 1). Lead time 2 results appear in the portfolio figures above.", "neutral")
 store, prod, row = ui.series_selector(st, ss, key="dv")
 wi = repo.whatif_series(store, prod)
-if len(wi) != 14:
+if not whatif.covers(wi, window):
     ui.empty_state(st, "Simulation inputs are unavailable for this store-SKU")
 else:
-    res = {p: whatif.run(wi, p, ratio, shelf) for p in ("raw", "recovered")}
+    res = {p: whatif.run(wi, p, ratio, shelf, window=window) for p in ("raw", "recovered")}
     tabs = st.tabs(["Recovered-demand policy", "Raw-sales policy"])
     for tab, p in zip(tabs, ("recovered", "raw")):
         tr = res[p]["trajectory"]
         fig = go.Figure()
-        fig.add_vrect(x0=82.5, x1=89.5, fillcolor="#F1F5F9", opacity=.6, line_width=0, annotation_text="warm-up (not scored)",
+        fig.add_vrect(x0=w0 - .5, x1=w0 + 6.5, fillcolor="#F1F5F9", opacity=.6, line_width=0, annotation_text="warm-up (not scored)",
                       annotation_position="top left", annotation_font_size=10)
         fig.add_bar(x=tr.day, y=tr.sales, name="Sales", marker_color=ui.PIPE_COLOR[p])
         fig.add_bar(x=tr.day, y=tr.lost, name="Lost sales", marker_color=ui.C["warn"])
@@ -131,20 +136,22 @@ else:
         fig.add_scatter(x=tr.day, y=tr.demand, name="Demand", mode="lines+markers", line=dict(color=ui.C["text"], width=2, dash="dot"))
         fig.add_scatter(x=tr.day, y=tr.end_on_hand, name="Ending inventory", mode="lines", line=dict(color="#94A3B8", width=2))
         fig.update_layout(barmode="stack")
-        fig.update_xaxes(title="day (90–96 = external holdout)", dtick=1)
+        fig.update_xaxes(title=f"day ({w0 + 7}–{w1} scored)", dtick=1)
         fig.update_yaxes(title="units (normalized)")
         tot = res[p]["totals"]
-        ui.chart(tab, ui.style_fig(fig, f"{ui.PIPE_LABEL[p]}: fill rate {fmt_pct(tot['fill_rate'])}, normalized cost {fmt_num(tot['ntc'])}", 380))
+        ui.chart(tab, ui.style_fig(fig, f"{ui.PIPE_LABEL[p]}: fill rate {fmt_pct(tot['fill_rate'])}, NTC {fmt_num(tot['ntc_normalized'], 3)}", 380))
     a, b = res["raw"]["totals"], res["recovered"]["totals"]
     ui.compares(st, [
         {"label": "Lost sales (scored days)", "raw": fmt_num(a["lost"]), "rec": fmt_num(b["lost"]), "chip": ui.delta_chip(a["lost"], b["lost"], "lower", kind="num")},
         {"label": "Spoilage (scored days)", "raw": fmt_num(a["spoilage"]), "rec": fmt_num(b["spoilage"]), "chip": ui.delta_chip(a["spoilage"], b["spoilage"], "lower", kind="num")},
         {"label": "Fill rate", "raw": fmt_pct(a["fill_rate"]), "rec": fmt_pct(b["fill_rate"]), "chip": ui.delta_chip(a["fill_rate"], b["fill_rate"], "higher")},
-        {"label": "Normalized cost", "raw": fmt_num(a["ntc"]), "rec": fmt_num(b["ntc"]), "chip": ui.delta_chip(a["ntc"], b["ntc"], "lower", kind="num")},
+        {"label": "Normalized Total Cost", "raw": fmt_num(a["ntc_normalized"], 3), "rec": fmt_num(b["ntc_normalized"], 3), "term": "NTC",
+         "chip": ui.delta_chip(a["ntc_normalized"], b["ntc_normalized"], "lower", kind="num", digits=3)},
     ])
     with st.expander("Exact daily values"):
         tbl = pd.concat([res[p]["trajectory"].assign(policy=ui.PIPE_LABEL[p]) for p in ("raw", "recovered")])
-        st.dataframe(tbl[["policy", "day", "demand", "received", "sales", "lost", "spoilage", "end_on_hand", "order_placed", "scored"]].round(3),
+        st.dataframe(tbl[["policy", "day", "demand", "received", "sales", "lost", "spoilage", "end_on_hand", "order_up_to", "inventory_position", "order_placed",
+                          "scored"]].round(3),
                      hide_index=True, width="stretch")
 
 with st.expander("How the simulation works (technical)"):
@@ -162,5 +169,6 @@ ui.story(st,
          evidence=f"Lost-sales rate {fmt_pct(rr.loc['raw', 'lost_sales_rate'])} → {fmt_pct(rr.loc['recovered', 'lost_sales_rate'])}; spoilage rate "
                   f"{fmt_pct(rr.loc['raw', 'spoilage_rate'], 2)} → {fmt_pct(rr.loc['recovered', 'spoilage_rate'], 2)}.",
          why="A higher, unbiased demand signal buys availability, and pays for it with spoilage exposure. Which effect wins depends on costs and shelf life.",
-         implication="Test the conditions that match your business in the Scenario Lab before adopting recovered-demand ordering.")
+         implication="Test the conditions that match your business in the Scenario Lab before adopting recovered-demand ordering. "
+                     "The daily ordering ledger and the full result matrix are in 11 Ordering & Final Results.")
 ui.next_step(st, "views/06_scenario_lab.py", "Next: 06  Scenario Lab. When does recovery create value?")

@@ -35,7 +35,7 @@ f = repo.forecast_series(store, prod)
 dec = repo.decisions_series(store, prod)
 wi = repo.whatif_series(store, prod)
 d = dec[(dec.cost_ratio == ratio) & (dec.shelf_life == shelf)]
-if not len(d) or len(wi) != 14:
+if not len(d) or not whatif.covers(wi, "external"):
     ui.empty_state(st, "No decision data for this store-SKU and condition")
     st.stop()
 d = d.iloc[0]
@@ -97,8 +97,9 @@ ui.compares(st, [
     {"label": "Lost sales", "raw": fmt_num(d.sim_lost_raw), "rec": fmt_num(d.sim_lost_recovered), "chip": ui.delta_chip(d.sim_lost_raw, d.sim_lost_recovered, "lower", kind="num")},
     {"label": "Spoilage", "raw": fmt_num(d.sim_spoilage_raw), "rec": fmt_num(d.sim_spoilage_recovered), "chip": ui.delta_chip(d.sim_spoilage_raw, d.sim_spoilage_recovered, "lower", kind="num")},
     {"label": "Fill rate", "raw": fmt_pct(d.sim_fill_rate_raw), "rec": fmt_pct(d.sim_fill_rate_recovered), "chip": ui.delta_chip(d.sim_fill_rate_raw, d.sim_fill_rate_recovered, "higher")},
-    {"label": "Normalized cost", "raw": fmt_num(d.sim_ntc_raw), "rec": fmt_num(d.sim_ntc_recovered), "term": "NTC",
-     "chip": ui.delta_chip(d.sim_ntc_raw, d.sim_ntc_recovered, "lower", kind="num")},
+    {"label": "Mismatch cost", "raw": fmt_num(d.sim_ntc_raw), "rec": fmt_num(d.sim_ntc_recovered), "term": "NTC",
+     "chip": ui.delta_chip(d.sim_ntc_raw, d.sim_ntc_recovered, "lower", kind="num"),
+     "meaning": "Cu × lost sales + spoilage for this item over the week (the numerator of NTC)."},
 ])
 
 ui.section(st, "7 · Risk", "How much should this recommendation be trusted?")
@@ -128,7 +129,7 @@ ui.render(st, '<div class="ldr-grid">'
               + ui.kpi_html("Lost sales", fmt_num(o["lost"]), ui.delta_chip(bt["lost"], o["lost"], "lower", kind="num") + " vs recommended", "warn")
               + ui.kpi_html("Spoilage", fmt_num(o["spoilage"]), ui.delta_chip(bt["spoilage"], o["spoilage"], "lower", kind="num") + " vs recommended", "neg")
               + ui.kpi_html("Fill rate", fmt_pct(o["fill_rate"]), ui.delta_chip(bt["fill_rate"], o["fill_rate"], "higher") + " vs recommended", "pos")
-              + ui.kpi_html("Normalized cost", fmt_num(o["ntc"]), ui.delta_chip(bt["ntc"], o["ntc"], "lower", kind="num") + " vs recommended", "rec", "NTC")
+              + ui.kpi_html("Mismatch cost", fmt_num(o["ntc"]), ui.delta_chip(bt["ntc"], o["ntc"], "lower", kind="num") + " vs recommended", "rec", "NTC")
               + "</div>")
 tr = res["override"]["trajectory"]
 tr = tr[tr.scored]

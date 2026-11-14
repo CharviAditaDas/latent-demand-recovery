@@ -22,6 +22,8 @@ NUMERIC_CHECKS = (  # (table, column): the database sum must equal the artifact 
     ("forecast_results", "raw_q50"), ("forecast_results", "recovered_q50"),
     ("decision_recommendations", "recommended_order_recovered"), ("whatif_inputs", "demand_eval"),
     ("store_skus", "dvs"), ("portfolio_indicators", "default_rev"),
+    ("simulation_runs", "ntc_normalized"), ("scenario_value", "delta_ntc_pct"), ("quantile_eval", "pinball_loss"),
+    ("forecast_quantile_extension", "recovered_q80"), ("simulation_daily", "orders"),
 )
 
 
@@ -39,7 +41,7 @@ def validate(app_url: str, admin_url: str | None = None) -> dict:
         checks["connect_as_app_role"] = user == "ldr_app"
         mig = [r[0] for r in _q(cur, "SELECT version FROM schema_migrations ORDER BY version")]
         out["migrations"] = mig
-        checks["migrations_applied"] = mig[:2] == ["001_init", "002_app_role"]
+        checks["migrations_applied"] = mig[:3] == ["001_init", "002_app_role", "003_final_phase"]
         tables = {r[0] for r in _q(cur, "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'")}
         required = set(LOAD_ORDER) | set(USER_TABLES) | {"schema_migrations"}
         out["missing_tables"] = sorted(required - tables)

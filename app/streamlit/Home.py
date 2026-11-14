@@ -45,6 +45,7 @@ PAGES = {
     "Evidence": [
         page("09_methodology.py", "09  Methodology & Evidence", ":material/science:", "methodology"),
         page("10_audit.py", "10  Audit & Reproducibility", ":material/verified:", "audit"),
+        page("11_ordering_and_results.py", "11  Ordering & Final Results", ":material/receipt_long:", "ordering-results"),
     ],
 }
 

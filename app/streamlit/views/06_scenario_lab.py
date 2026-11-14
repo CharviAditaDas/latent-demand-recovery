@@ -93,7 +93,7 @@ else:
     meaning = {"positive": "The recovered-demand policy has significantly lower normalized cost here.",
                "negative": "The recovered-demand policy has significantly higher normalized cost here.",
                "uncertain": "The difference is not distinguishable from zero. Recovery adds no reliable value under these conditions."}.get(st_, "")
-    ui.kpis(st, [{"label": "Recovery value", "value": fmt_pct(cell.rev, signed=True), "tone": tone, "term": "REV",
+    ui.kpis(st, [{"label": "Recovery value · ΔNTC%", "value": fmt_pct(cell.rev, signed=True), "tone": tone, "term": "REV",
                   "meaning": f"95% CI {fmt_pct(cell.rev_ci_low, signed=True)} to {fmt_pct(cell.rev_ci_high, signed=True)}. {meaning}"},
                  {"label": "Orders changed", "value": fmt_pct(cell.share_decisions_material_order_change), "tone": "rec",
                   "meaning": "Daily decisions where the two signals give materially different orders."},
@@ -106,8 +106,8 @@ else:
          "chip": ui.delta_chip(rr.loc["raw", "lost"], rr.loc["recovered", "lost"], "lower", kind="num", digits=0)},
         {"label": "Spoilage", "raw": fmt_num(rr.loc["raw", "spoilage"], 0), "rec": fmt_num(rr.loc["recovered", "spoilage"], 0),
          "chip": ui.delta_chip(rr.loc["raw", "spoilage"], rr.loc["recovered", "spoilage"], "lower", kind="num", digits=0)},
-        {"label": "Normalized cost", "raw": fmt_num(rr.loc["raw", "ntc"], 0), "rec": fmt_num(rr.loc["recovered", "ntc"], 0), "term": "NTC",
-         "chip": ui.delta_chip(rr.loc["raw", "ntc"], rr.loc["recovered", "ntc"], "lower", kind="num", digits=0)},
+        {"label": "Normalized Total Cost", "raw": fmt_num(rr.loc["raw", "ntc_normalized"], 4), "rec": fmt_num(rr.loc["recovered", "ntc_normalized"], 4), "term": "NTC",
+         "chip": ui.delta_chip(rr.loc["raw", "ntc_normalized"], rr.loc["recovered", "ntc_normalized"], "lower", kind="num", digits=4)},
     ])
 
 ui.section(st, "Sensitivity", "How the trade-off moves with the cost ratio", f"Shelf life {shelf} days. Raw policy in slate, recovered policy in teal.")
