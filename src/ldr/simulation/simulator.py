@@ -11,6 +11,13 @@ day t+S−1. The inventory is held as ``inv[:, j]`` = units that expire at the e
 
 Lead time L: an order placed at the end of day t arrives at the start of day t + L (L ≥ 1).
 The simulator censors its own observations: sales never exceed available inventory.
+
+Rolling decisions: one new order is placed at the end of every simulated day from that day's
+order-up-to level and that day's end-of-day inventory position. The decision for day t never reads
+demand, inventory or forecasts from any later day (tested).
+
+sim-1.1 records, for every decision, the inventory position and the order-up-to level it used.
+The inventory dynamics are identical to sim-1.0.
 """
 
 from __future__ import annotations
@@ -19,7 +26,9 @@ from dataclasses import dataclass
 
 import numpy as np
 
-VERSION = "sim-1.0"
+from ldr.inventory.policy import order_quantity
+
+VERSION = "sim-1.1"
 BURN_IN = 7
 
 
@@ -32,6 +41,8 @@ class SimResult:
     received: np.ndarray
     orders: np.ndarray  # order placed at end of day t
     end_on_hand: np.ndarray
+    inventory_position: np.ndarray  # position the decision at the end of day t was based on
+    order_up_to: np.ndarray  # Newsvendor target used by the decision at the end of day t
     burn_in: int
 
     def scored(self, a: np.ndarray) -> np.ndarray:
@@ -80,7 +91,7 @@ def simulate(demand: np.ndarray, up_to_next: np.ndarray, shelf_life: int, lead_t
         raise ValueError("only L in {1, 2} is implemented")
     inv = np.zeros((N, S))
     pipe = np.zeros((N, L))  # pipe[:, k] arrives k+1 mornings from now
-    out = {k: np.zeros((N, T)) for k in ("sales", "lost", "spoilage", "received", "orders", "end_on_hand")}
+    out = {k: np.zeros((N, T)) for k in ("sales", "lost", "spoilage", "received", "orders", "end_on_hand", "inventory_position", "order_up_to")}
     for t in range(T):
         # 1-2. receive today's arrivals as a new batch with the longest remaining life
         arr = pipe[:, 0].copy()
@@ -101,14 +112,15 @@ def simulate(demand: np.ndarray, up_to_next: np.ndarray, shelf_life: int, lead_t
         # 11. place the next order
         if t < T - 1:
             if L == 1:
-                q = np.maximum(0.0, up_to_next[:, t] - on_hand - pipe.sum(1))  # IP = on-hand + outstanding
+                target, ip = up_to_next[:, t], on_hand + pipe.sum(1)  # IP = on-hand + outstanding
             else:
                 proj = inv.copy()
                 proj[:, S - 1] += pipe[:, 0]  # tomorrow's arrival (placed yesterday)
                 _fefo_consume(proj, np.minimum(np.nan_to_num(median_next[:, t]), proj.sum(1)))
-                proj_left = proj[:, 1:].sum(1)  # column 0 would expire tomorrow night
-                q = np.maximum(0.0, up_to_next2[:, t] - proj_left)
-            q = np.nan_to_num(q, nan=0.0)
+                target, ip = up_to_next2[:, t], proj[:, 1:].sum(1)  # column 0 would expire tomorrow night
+            q = np.nan_to_num(order_quantity(target, ip), nan=0.0)  # Q = max(0, S − IP), never negative
+            out["inventory_position"][:, t] = ip
+            out["order_up_to"][:, t] = target
             if order_override is not None:
                 ov = order_override[:, t]
                 q = np.where(np.isnan(ov), q, np.maximum(ov, 0.0))

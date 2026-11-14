@@ -1,4 +1,5 @@
 # Relative-cost scenarios (spec §16). Same for raw and recovered pipelines.
+# cr is a 4-decimal presentation; the policy uses the exact critical ratio Cu/(Cu+Co) (D-032, ldr.inventory.policy).
 cost_scenarios:
   - {cu_co: 0.25, cr: 0.20}
   - {cu_co: 0.5,  cr: 0.3333}

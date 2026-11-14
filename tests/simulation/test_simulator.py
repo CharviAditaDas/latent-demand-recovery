@@ -14,7 +14,8 @@ def const(n, t, v):
 
 def test_critical_ratio_mapping():
     assert [round(critical_ratio(r), 4) for r in COST_RATIOS] == [0.2, 0.3333, 0.5, 0.6667, 0.8]
-    assert [quantile_for_ratio(r) for r in COST_RATIOS] == [0.20, 0.3333, 0.50, 0.6667, 0.80]
+    # final phase (D-032): the forecast quantile is the exact critical ratio (1/3, 2/3), no longer the rounded 0.3333 / 0.6667
+    assert [quantile_for_ratio(r) for r in COST_RATIOS] == pytest.approx([0.20, 1 / 3, 0.50, 2 / 3, 0.80], abs=1e-15)
     assert order_quantity([5, 2], [3, 4]).tolist() == [2, 0]
 
 

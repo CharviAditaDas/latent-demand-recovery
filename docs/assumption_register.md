@@ -14,10 +14,10 @@ Every experiment record carries `assumptions_version`, a content hash of this fi
 | A-002 | C | simulation | Shelf life | Not observed | none (scenario) | S ∈ {1, 3, 5, 7}; a batch received on t is sellable on t…t+S−1 | full grid | APPROVED (owner) | 2 |
 | A-003 | C | simulation | Burn-in | Removes initial-state bias | standard practice | 7 days; unscored | none | APPROVED (owner) | 1 |
 | A-004 | B/C | economics | Relative costs | No prices or costs | Newsvendor theory | Co = 1, Cu ∈ {0.25, 0.5, 1, 2, 4} | full grid | APPROVED (owner) | 2 |
-| A-005 | B | decision | Policy | Interpretable control | Newsvendor | order-up-to at the direct CR quantile (D-017, D-021) | CR grid | APPROVED (owner) / IMPL | 2 |
+| A-005 | B | decision | Policy | Interpretable control | Newsvendor | rolling daily order-up-to at the direct quantile of the exact critical ratio: Q20, Q33.3, Q50, Q66.7, Q80 (D-017, D-032) | CR grid | APPROVED (owner) / IMPL | 3 |
 | A-006 | C | simulation | Issuing | Perishables | operations practice | FEFO with batch ledger | shelf-life grid | APPROVED (owner) | 1 |
 | A-007 | B | all | Observable day | True demand is observed only without stockout | source definition | no stockout in 06:00–21:59, valid arrays | 24-hour variant reported | APPROVED (owner) | 2 |
-| A-008 | B | economics | Objective | Normalized data | relative-cost evaluation | NTC = Cu·Lost + Co·Spoil; REV = (NTC_raw − NTC_rec)/max(abs(NTC_raw), 1e-6) | Cu/Co grid | APPROVED (owner) | 2 |
+| A-008 | B | economics | Objective | Normalized data | relative-cost evaluation | NTC = (Cu·ΣLost + Co·ΣSpoil)/ΣDemand; ΔNTC% = (NTC_raw − NTC_rec)/NTC_raw × 100 (= 100 × REV); paired series bootstrap 95% CI (D-034, D-037) | Cu/Co × shelf-life grid | APPROVED (owner) | 3 |
 | A-009 | B | recovery | Uncertainty | Calibrated intervals | conformal prediction | 90% normalized split conformal on validation masking; RU terciles | coverage on the test masking | APPROVED (owner) / IMPL D-011 | 2 |
 | A-010 | B | masking | Replication | Sampling variability | design | 5 replications, seeds 2000–2004; test 3000 | spread across replications | APPROVED (owner) | 2 |
 | A-011 | B | cohort | Scale | Compute vs stability | design | 5k/7k/9k; smallest meeting criteria | all three evaluated | APPROVED (owner) | 2 |
