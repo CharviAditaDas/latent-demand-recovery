@@ -109,7 +109,7 @@ CSS = """
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
 :root{--bg:#F8FAFC;--surface:#FFFFFF;--text:#0F172A;--text2:#334155;--muted:#64748B;--border:#E2E8F0;
 --raw:#64748B;--rec:#0F766E;--pos:#059669;--warn:#D97706;--neg:#DC2626;--shadow:0 1px 2px rgba(15,23,42,.04),0 6px 18px rgba(15,23,42,.05);}
-html,body,[data-testid="stAppViewContainer"],[data-testid="stSidebar"],.stMarkdown,button,input,select,textarea{font-family:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif!important;}
+html,body,[data-testid="stAppViewContainer"],[data-testid="stSidebar"],.stMarkdown,h1,h2,h3,h4,h5,h6,button,input,select,textarea{font-family:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif!important;}
 [data-testid="stAppViewContainer"]{background:var(--bg);}
 [data-testid="stHeader"]{background:transparent;}
 [data-testid="stDecoration"]{display:none;}
@@ -279,6 +279,10 @@ def delta_chip(raw, rec, better: str = "higher", kind: str = "pct", digits: int 
     d = rec - raw
     if abs(d) < 1e-12:
         return '<span class="ldr-chip c-neutral">no change</span>'
+    shown = d * 100 if kind == "pct" else d
+    if float(f"{shown:.{digits}f}") == 0:  # would display as +0.0 / -0.0: below the displayed precision
+        exact = f"{shown:+.6g}" + (" pp" if kind == "pct" else "")
+        return f'<span class="ldr-chip c-neutral" title="Exact difference: {exact}">no material change</span>'
     good = (d > 0) == (better == "higher") if better in ("higher", "lower") else None
     if better == "closer0":
         good = abs(rec) < abs(raw)

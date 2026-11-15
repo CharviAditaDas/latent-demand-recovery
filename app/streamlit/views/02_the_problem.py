@@ -127,7 +127,7 @@ with st.expander("How volume and stockout tiers are defined"):
 
 ui.story(st,
          insight=f"Recorded sales are an incomplete demand signal. {fmt_pct(cens)} of store-SKU-days in the cohort were censored by a stockout.",
-         evidence=f"Only {fmt_pct(pop_obs)} of all population days were fully visible, and visibility is lowest where stockouts are frequent.",
+         evidence=f"Only {fmt_pct(pop_obs)} of store-SKU-days in the population's 90-day training file (days 0–89) were fully visible, and visibility is lowest where stockouts are frequent.",
          why="Forecasts trained on censored sales learn the stockout pattern instead of the demand pattern, and under-order the products that sell out.",
          implication="Before trusting a sales-based forecast, check how visible demand was. Low-visibility store-SKUs need a recovered demand signal.")
 ui.next_step(st, "views/03_demand_recovery.py", "Next: 03  Demand Recovery. How much demand can we recover?")

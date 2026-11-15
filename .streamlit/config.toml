@@ -4,7 +4,10 @@ primaryColor = "#0F766E"
 backgroundColor = "#F8FAFC"
 secondaryBackgroundColor = "#F1F5F9"
 textColor = "#0F172A"
-font = "sans serif"
+# IBM Plex, the same Google Fonts families ui.py already imports, so headings, widgets and
+# st.dataframe (canvas-drawn, unreachable by CSS) match the custom components.
+font = "'IBM Plex Sans':https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+codeFont = "'IBM Plex Mono':https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&display=swap"
 
 [client]
 toolbarMode = "minimal"

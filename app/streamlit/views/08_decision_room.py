@@ -121,6 +121,11 @@ choice = st.radio("Order to evaluate", ["Recommended", "+10%", "-10%", "Custom"]
 q = {"Recommended": rec_q, "+10%": rec_q * 1.1, "-10%": rec_q * 0.9}.get(choice)
 if choice == "Custom":
     q = st.number_input("Custom order quantity (normalized units)", min_value=0.0, value=float(round(rec_q, 2)), step=0.1, key="dr_custom")
+ui.callout(st, "<b>Why an override may not change the weekly outcome proportionally.</b> The override changes only today's order (the day-89 decision). "
+               "Those extra or missing units change tomorrow's inventory position, and the rolling policy sets each following order from that "
+               "position, so the next recommendation can offset the difference. A +10% override therefore does not necessarily produce a "
+               "proportional change in later lost sales, spoilage or cost. This is the expected behaviour of a rolling replenishment policy, not an error.",
+           "neutral")
 res = whatif.compare(wi, pipeline, ratio, shelf, float(q))
 o, bt = res["override"]["totals"], res["recommended"]["totals"]
 

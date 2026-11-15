@@ -33,7 +33,8 @@ ui.section(st, "Research journey", "From an incomplete sales record to a busines
            "Each step changes the planning signal. The numbers below are the evidence for each step.")
 fx, d = F["fc_external"] or {}, F["default"] or {}
 ui.flow(st, [
-    ("Observed sales", f"{fmt_pct(F['censored_share'])} of store-SKU-days censored"),
+    ("Observed sales", f"{fmt_pct(F['censored_share'])} of store-SKU-days in the frozen {F['n_series']:,}-series cohort (days 0–89) "
+                       "had a stockout (censored)"),
     ("Stockout censoring", f"mean visibility {F['mean_dvs']:.0f}/100"),
     ("Latent demand", f"+{fmt_pct(F['hidden_share'])} vs recorded sales"),
     ("Forecast", f"bias {fmt_pct(fx.get('wpe_raw'), signed=True)} → {fmt_pct(fx.get('wpe_rec'), signed=True)}" if fx else ""),
