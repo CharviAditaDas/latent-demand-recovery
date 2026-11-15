@@ -8,7 +8,7 @@ Research engine (local/remote) → validated artifacts (artifacts/app/*.parquet,
 The app never runs research computation. If `DATABASE_URL` is not set, it reads the committed
 serving tables, so it works even before Neon is connected.
 
-## 0. Actual configuration (2026-10-01)
+## 0. Actual configuration (set up 2026-10-01; status as of 2026-11-15)
 
 | Item | Value |
 |---|---|
@@ -17,17 +17,19 @@ serving tables, so it works even before Neon is connected.
 | Region / engine | AWS `us-east-2`, PostgreSQL 18.6 |
 | Branch / database | `main` / `ldr` |
 | Compute | autoscaling 0.25–0.5 CU (free tier), scale-to-zero default |
-| Storage used | about 160 MB of 512 MB (branch limit) |
+| Storage used | about 244 MB of 512 MB (branch limit) |
 | Roles | `ldr_owner` (Neon-managed owner: migrations and ingestion only) · `ldr_app` (created by SQL, **not** in neon_superuser: SELECT on serving tables, INSERT/UPDATE only on `users`, `manager_decisions`, `decision_history`) |
-| Migrations | `001_init`, `002_app_role` (tracked in `schema_migrations`) |
-| Loaded | 955,548 rows in 21 serving tables (largest: `recovery_results` 485,000 daily rows); no hourly raw data |
-| Validation | `scripts/validate_neon.py` → `artifacts/reports/neon_validation.json`: 18/18 checks pass |
-| Live tests | `LDR_NEON_TESTS=1 pytest tests/integration/test_neon.py`: 13/13 pass (all pages render from Neon; HITL override persists with history) |
+| Migrations | `001_init`, `002_app_role`, `003_final_phase` (tracked in `schema_migrations`) |
+| Loaded | 1,100,469 rows in 24 serving tables, sim-1.1 / forecast-1.1 (largest: `recovery_results` 485,000 daily rows); no hourly raw data |
+| HITL tables | `manager_decisions` and `decision_history` are empty: the three test decisions (ids 16, 17, 18) and their history rows were removed on 2026-11-15 with owner approval |
+| Validation | `scripts/validate_neon.py` → `artifacts/reports/neon_validation.json`. The committed report (2026-10-04, 18/18 pass) predates the final-phase load; the sim-1.1 production data was validated at the final acceptance on 2026-11-15. Re-run the script from a machine with a PostgreSQL connection to refresh the committed report |
+| Live tests | `LDR_NEON_TESTS=1 pytest tests/integration/test_neon.py`: 16 tests (all pages render from Neon; HITL override persists with history). The HITL test inserts and then deletes one production row |
+| Streamlit | Deployed on Streamlit Community Cloud from `main`; live Neon connection verified; all 11 pages passed the final acceptance test (2026-11-15, `c542daa`) |
 
 Credentials exist only in the local git-ignored `.env` (`DATABASE_URL` = `ldr_app`,
 `DATABASE_ADMIN_URL` = owner) and, for production, in Streamlit Secrets (`DATABASE_URL` only).
 
-## 0a. Final-phase upgrade (2026-11-14): schema applied, serving data pending
+## 0a. Final-phase upgrade (2026-11-14): schema applied; serving data since loaded and validated
 
 The final phase changes the serving data (sim-1.1) and adds migration `003_final_phase`.
 
@@ -35,7 +37,7 @@ The final phase changes the serving data (sim-1.1) and adds migration `003_final
 |---|---|
 | Target verified | Organization "Bharat" (`org-withered-cherry-82984086`), project `latent-demand-recovery` (`falling-sunset-49640331`), branch `main`, database `ldr`, owner role `ldr_owner`. Before any change: migrations `001`, `002`; 955,548 serving rows whose checksums equal the committed pre-final-phase artifacts; 3 manager decisions (ids 16, 17, 18) with 3 history rows |
 | Migration `003_final_phase` | **Applied** in one transaction through the Neon integration. Additive only (new nullable columns on `simulation_runs` and `scenario_value`; new tables `quantile_eval`, `forecast_quantile_extension`, `simulation_daily`, readable by `ldr_app`). Afterwards the production schema is column-for-column identical to the rehearsal schema, the existing data checksums are unchanged and the 3 manager decisions are intact. The previously deployed app code was tested against this intermediate state (15/15 live-style tests on a replica) |
-| Serving data (sim-1.1, forecast-1.1 tables) | **Not yet loaded.** It needs a PostgreSQL connection from a machine that holds `DATABASE_ADMIN_URL`; the cloud session that applied the migration could not open one (port 5432 is not reachable from it, and bulk data cannot go through the SQL-statement integration) |
+| Serving data (sim-1.1, forecast-1.1 tables) | Not loaded on 2026-11-14: it needs a PostgreSQL connection from a machine that holds `DATABASE_ADMIN_URL`, and the cloud session that applied the migration could not open one (port 5432 is not reachable from it, and bulk data cannot go through the SQL-statement integration). **Since loaded and validated:** production holds 1,100,469 rows in 24 serving tables, the total the rehearsal below predicted, and `app_metadata` reports `sim-1.1` / `forecast-1.1` (verified 2026-11-15) |
 
 **Loading the serving data (production path).** `--upgrade` stages every artifact, compares it with the live table by primary key and
 writes only rows that are new, different or gone, all in **one transaction**. It rolls back unless the user tables are byte-for-byte

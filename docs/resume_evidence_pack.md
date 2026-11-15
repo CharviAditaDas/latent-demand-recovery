@@ -10,6 +10,14 @@ was read from committed artifacts on `main`, or aggregated from them by a lightw
 Key values were cross-checked against the live Neon database; they match. Where a value is an
 aggregation that no report states, it is marked **[derived]** with the artifact it comes from.
 
+> **Status update (2026-11-15).** The final phase (forecast-1.1 decision quantiles, sim-1.1 rolling Newsvendor) superseded sim-1.0 on
+> 2026-11-14. The detailed simulation and value tables below are the 2026-10-15 sim-1.0 snapshot. Under sim-1.1, ΔNTC% moved by at most
+> 0.54 pp on the primary grid and no verdict changed. The headline figures quoted here are unchanged: reference cell ΔNTC% +25.9%
+> (+24.6, +27.1), NTC 0.2525 → 0.1871, fill rate 74.8% → 81.4%, Regime A reference +12.1%. The Regime B external range is now +8.6% to +33.8%.
+> Regime A (no added censoring): 12/20 cells above zero, 8 contain zero, none below. Exact sim-1.1 values are in `docs/results_final_phase.md`.
+> Productization facts in this pack are current as of 2026-11-15: Neon holds 1,100,469 rows in 24 serving tables (sim-1.1); the app has 11 pages
+> and is deployed on Streamlit Community Cloud with a verified live Neon connection (all 11 pages passed the final acceptance test, `c542daa`).
+
 **Scope labels used throughout**
 
 | Label | Meaning |
@@ -37,8 +45,8 @@ FreshRetailNet-50K (pinned, SHA-256 verified)
  → Newsvendor replenishment decisions (critical-ratio quantiles)
  → FEFO perishable-inventory simulation, Regimes A and B (240 scenarios)
  → normalized business value (NTC, REV, paired bootstrap CIs)
- → Neon PostgreSQL serving layer (955,548 rows, 18/18 validation checks)
- → 10-page Streamlit decision-support app with manager override and decision history
+ → Neon PostgreSQL serving layer (1,100,469 rows in 24 serving tables, sim-1.1; loaded and validated)
+ → 11-page Streamlit decision-support app with manager override and decision history
 ```
 
 ---
@@ -74,9 +82,9 @@ FreshRetailNet-50K (pinned, SHA-256 verified)
 | Censoring-intensity scenarios | 4 (NONE, LOW, MEDIUM, HIGH) | COH RA | `simulation_report.json` `regime_a` |
 | Replenishment recommendations stored | 100,000 (5,000 store-SKUs × 5 cost ratios × 4 shelf lives, decision day 89) | COH | `artifacts/simulation/decisions.parquet` |
 | Bootstrap | 1,000 paired series-level resamples, seed 7000 | COH | `docs/methodology.md` §16 |
-| Neon rows | 955,548 rows in 21 serving tables (25 tables in total) | Neon | `artifacts/reports/neon_validation.json`; live `pg_stat_user_tables` |
-| Streamlit pages | 10 (Story 5 · Decision 3 · Evidence 2) | App | `app/streamlit/Home.py` |
-| Automated tests | 117 (102 offline + 15 live-Neon) | Repo | `pytest --co` on this commit |
+| Neon rows | 1,100,469 rows in 24 serving tables (28 tables in total; migrations 001–003) | Neon | live row counts, 2026-11-15 |
+| Streamlit pages | 11 (Story 5 · Decision 3 · Evidence 3) | App | `app/streamlit/Home.py` |
+| Automated tests | 179 (160 offline + 16 live-Neon + 3 scratch-database upgrade tests) | Repo | `pytest --co` on `c542daa` |
 | Python code | 8,219 lines across `src/`, `scripts/`, `app/`, `tests/` **[derived: `wc -l`]** | Repo | repository |
 
 ---
@@ -409,10 +417,11 @@ always raise spoilage; value comes from larger lost-sales reductions.
 
 ## 14. Decision-support features in the Streamlit app (Part 16)
 
-App: `app/streamlit/Home.py` router, 10 views in 3 groups. The app reads validated results (Neon or
+App: `app/streamlit/Home.py` router, 11 views in 3 groups. The app reads validated results (Neon or
 committed serving tables) and never runs research computation. Actual page names: 01 Executive
 Summary · 02 The Problem · 03 Demand Recovery · 04 Forecast Impact · 05 Decision & Value · 06 Scenario
-Lab · 07 Where Should We Act? · 08 Decision Room · 09 Methodology & Evidence · 10 Audit & Reproducibility.
+Lab · 07 Where Should We Act? · 08 Decision Room · 09 Methodology & Evidence · 10 Audit & Reproducibility ·
+11 Ordering & Final Results.
 
 | Feature (page) | Purpose | Business question | Evidence used | Decision enabled |
 |---|---|---|---|---|
@@ -440,7 +449,7 @@ Lab · 07 Where Should We Act? · 08 Decision Room · 09 Methodology & Evidence 
 | Application | **Streamlit** (multi-page `st.navigation`), **Plotly** |
 | Database | **PostgreSQL 18 on Neon** (free plan), **psycopg 3**, SQL migrations, COPY ingestion, least-privilege app role |
 | Engineering | Git/GitHub, **GitHub Actions CI** (ruff + pytest on push to `main`), **pytest**, **ruff**, experiment registry with provenance checks, pinned dependencies |
-| Deployment | Streamlit Community Cloud (see §17 status note); Neon |
+| Deployment | Streamlit Community Cloud with a live Neon data layer (verified 2026-11-15) |
 | BI export | Power BI-ready star-schema CSV exports (`artifacts/powerbi/`, 8 tables); no Power BI report file is in the repository |
 | **Not used** | SHAP, scikit-learn, statsmodels, DuckDB (none imported) |
 
@@ -450,12 +459,12 @@ Lab · 07 Where Should We Act? · 08 Decision Room · 09 Methodology & Evidence 
 
 | Metric | Value | Source |
 |---|---|---|
-| Automated tests | 117 total: unit, leakage, simulation, integration, data-quality. This session: **102 passed offline**, 15 live-Neon tests skipped (no credentials). Last full run incl. live Neon: **117/117** (commit `d449efb`) | `tests/`; commit message `d449efb` |
-| CI | GitHub Actions `ci` workflow, 20 runs; latest run on `main` (#20, `37837ef`) succeeded | GitHub Actions API |
+| Automated tests | 179 total: unit, leakage, simulation, integration, data-quality. On `c542daa`: **160 passed offline**; 16 live-Neon and 3 scratch-database upgrade tests skipped (no credentials) | `tests/`; local run 2026-11-15 |
+| CI | GitHub Actions `ci` workflow; latest run on `main` (#33, `c542daa`) succeeded | GitHub Actions API |
 | Lint | ruff: all checks passed | this session |
-| Neon validation | **18/18 checks pass**, incl. row-count parity, numeric parity on 14 columns, experiment/model/scenario ID match, no raw-scale tables, privilege denials (UPDATE/CREATE/TRUNCATE) | `artifacts/reports/neon_validation.json` |
-| Neon schema | 25 tables (21 serving + `manager_decisions`, `decision_history`, `users`, `schema_migrations`); 33 indexes; 25 PK, 17 FK, 17 CHECK constraints; 2 migrations | `neon_validation.json`; `db/migrations/` |
-| Neon data | 955,548 rows (largest `recovery_results` 485,000), about 160 MB of the 512 MB free limit; no raw hourly data | `docs/deployment.md`; live query |
+| Neon validation | **18/18 checks pass** (committed report of 2026-10-04, before the final-phase load), incl. row-count parity, numeric parity on 14 columns, experiment/model/scenario ID match, no raw-scale tables, privilege denials (UPDATE/CREATE/TRUNCATE). The sim-1.1 production data was validated at the final acceptance (2026-11-15) | `artifacts/reports/neon_validation.json` |
+| Neon schema | 28 tables (24 serving + `manager_decisions`, `decision_history`, `users`, `schema_migrations`); 36 indexes; 28 PK, 20 FK, 22 CHECK constraints; 3 migrations | live catalog query, 2026-11-15; `db/migrations/` |
+| Neon data | 1,100,469 rows (largest `recovery_results` 485,000), about 244 MB of the 512 MB free limit; no raw hourly data | `docs/deployment.md`; live query, 2026-11-15 |
 | Security | Least-privilege `ldr_app` role (SELECT on serving tables, writes only HITL tables); owner credentials never used by the app (test-enforced); secrets git-ignored | `db/migrations/002_app_role.sql`; `docs/deployment.md` §3 |
 | Data-quality checks | Nulls, duplicates, malformed hourly arrays, negative/non-finite sales, daily = Σ hourly (4,850,000 rows), stock-status encoding verified on 100% of rows; 17,373 discount anomalies flagged, nothing deleted or imputed | `profile.json`; `artifacts/reports/data_quality/` |
 | Reproducibility | 8 registry records; every run used for results is `clean` (only the legacy 2026-09-26 dataset check is not); pinned dataset revision + SHA-256; fixed seeds; model checkpoints and content hashes | `artifacts/registry/experiments.jsonl` |
@@ -471,7 +480,7 @@ Lab · 07 Where Should We Act? · 08 Decision Room · 09 Methodology & Evidence 
 | Item | Values seen | Authoritative | Explanation |
 |---|---|---|---|
 | Share of orders materially changed | 47.7% vs 59.2% | Both, different scope | 47.7% = all 35,000 daily decisions over EXT scored days (`scenario_value`); 59.2% = one day-89 decision per store-SKU (`decision_recommendations`, Neon) |
-| Test count | 110/110, 112/112, 117/117 | 117 (current suite) | Earlier counts are from earlier commits; tests were added on 2026-10-04/05 |
+| Test count | 110/110, 112/112, 117/117 | 179 (current suite, `c542daa`) | Earlier counts are from earlier commits; tests were added on 2026-10-04/05 and in the final phase (2026-11-14) |
 | Neon validation date | 2026-10-04 (artifact) vs 2026-10-05 (docs) | Same run | Artifact timestamp is UTC (20:15 on 10-04); docs use local date |
 | Mean per-series REV | −69.8 (meaningless) | Use median +24.2% and share positive 90.4% | Per-series REV divides by near-zero raw cost for some series |
 | `configs/application.yaml` page list | Legacy names (Executive Overview, Data & Cohort, …) | `app/streamlit/Home.py` | The config list predates the 2026-10-04 redesign and is not read by the app |
@@ -484,11 +493,10 @@ appears as a row in `experiment_runs` (and Neon) but no result uses it. The lega
 
 **NOT VERIFIED — DO NOT USE ON RESUME**
 - GBM "unbiased on out-of-time in-stock hours (WPE +0.2%)": stated in `docs/research_log.md` only, not in a committed artifact.
-- A public Streamlit Community Cloud URL, and that production currently serves live Neon data. The last
-  documented state (commit `d449efb`) is that the Cloud app ran in offline fallback because no
-  `DATABASE_URL` secret was set. Claim "deployed on Streamlit Community Cloud with a Neon-backed data
-  layer" only after confirming the secret and the sidebar status "Live data: Neon PostgreSQL".
-- Any user, adoption or usage numbers (`users` table is empty; `manager_decisions` holds 1 test row).
+- Any user, adoption or usage numbers (`users`, `manager_decisions` and `decision_history` are empty; the test decisions were removed on 2026-11-15).
+
+*Resolved 2026-11-15:* "Deployed on Streamlit Community Cloud with a Neon-backed data layer" is now verified (live Neon connection
+confirmed; all 11 pages passed the final acceptance test on `c542daa`). It may be claimed.
 
 **MISSING FROM AUTHORITATIVE ARTIFACTS — DO NOT CLAIM**
 - Any AED/USD or monetary saving; any absolute cost figure outside normalized units.
@@ -532,15 +540,15 @@ rule-based; the simulator is a deterministic simulation.
 | E2 | Order uplift | +9.2% total recommended quantity (default); +4.6% to +21.1% across grid | COH | Magnitude | `decision_recommendations` [derived] | Medium |
 | E3 | Risk triage | 2,688 HIGH-risk of 5,000; LOW-confidence items: 81.2% changed, +56.2% quantity | COH | Confidence-aware decisions | `portfolio_indicators` | Medium |
 | **F. Business value** |||||||
-| F1 | Controlled value | Regime A +12.1% lower normalized cost (CI +9.6 to +14.6), Cu/Co 1, S 3 | COH RA | Causal, conservative | `scenario_value` | **Highest** |
+| F1 | Controlled value | Regime A +12.1% lower normalized cost (CI +9.6 to +14.6), Cu/Co 1, S 3 | COH RA | Known-demand benchmark, conservative | `scenario_value` | **Highest** |
 | F2 | Value vs censoring | Regime A +12.1% → +44.7% as censoring rises; raw fill 79.6% → 66.2% vs recovered ~82% | COH RA | When value appears | `scenario_value`, `simulation_runs` | High |
-| F3 | Portfolio value | Regime B +8.7% to +33.7% REV, CI > 0 in 20/20 cells (EXT); default +25.9% | COH RB | Breadth of value (upper-leaning) | `final_results.json` | High (with caveat) |
+| F3 | Portfolio value | Regime B +8.6% to +33.8% ΔNTC% (sim-1.1), CI > 0 in 20/20 cells (EXT); default +25.9% | COH RB | Breadth of value (upper-leaning) | `artifacts/simulation/business_value_grid.csv` | High (with caveat) |
 | F4 | Operational trade-off | Default: fill rate 74.8% → 81.4%; lost sales −26.2%; spoilage rate 0.13% → 0.19% | COH RB EXT | Trade-off reasoning | `simulation_runs` | High |
 | F5 | Boundary | No value at Cu/Co 4 or 1-day shelf life under known demand; never significantly negative in 240 cells | COH RA | Honest limits | `scenario_value` | Medium |
 | **G. Productization** |||||||
-| G1 | App | 10-page Streamlit decision-support app with manager override what-if simulator and decision history | App | End-to-end product | `app/streamlit/` | High |
-| G2 | Database | Neon PostgreSQL: 955,548 rows, 25 tables, 18/18 validation checks, least-privilege role | Neon | Data engineering | `neon_validation.json` | High |
-| G3 | Quality | 117 automated tests; GitHub Actions CI green; clean provenance registry | Repo | Engineering discipline | `tests/`, CI | Medium |
+| G1 | App | 11-page Streamlit decision-support app with manager override what-if simulator and decision history | App | End-to-end product | `app/streamlit/` | High |
+| G2 | Database | Neon PostgreSQL: 1,100,469 rows in 24 serving tables (28 tables), loaded and validated, least-privilege role | Neon | Data engineering | `docs/deployment.md`; live query | High |
+| G3 | Quality | 179 automated tests; GitHub Actions CI green; clean provenance registry | Repo | Engineering discipline | `tests/`, CI | Medium |
 
 ---
 
@@ -629,9 +637,9 @@ on it changes orders and lowers the cost of lost sales plus spoilage.
 
 **DECISION IMPACT:** 59.2% of orders change (day 89) · 47.7% of daily orders (EXT week) · +9.2% order quantity · 2,688 store-SKUs flagged HIGH decision risk.
 
-**BUSINESS VALUE:** Regime A +12.1% (CI +9.6 to +14.6) · Regime A HIGH censoring +44.7% · Regime B +8.7% to +33.7%, CI > 0 in 20/20 (upper-leaning) · fill rate 74.8% → 81.4%, lost sales −26.2% (Regime B default).
+**BUSINESS VALUE:** Regime A +12.1% (CI +9.6 to +14.6) · Regime A HIGH censoring +44.7% · Regime B +8.6% to +33.8%, CI > 0 in 20/20 (upper-leaning) · fill rate 74.8% → 81.4%, lost sales −26.2% (Regime B default).
 
-**PRODUCT:** 10-page Streamlit decision app · Decision Room with order explanation, what-if override and saved decision history · Stockout Opportunity Map and portfolio triage · Neon PostgreSQL (955,548 rows, 18/18 checks) · 117 tests, CI green.
+**PRODUCT:** 11-page Streamlit decision app on Streamlit Community Cloud · Decision Room with order explanation, what-if override and saved decision history · Stockout Opportunity Map and portfolio triage · Neon PostgreSQL (1,100,469 rows, live) · 179 tests, CI green.
 
 **TECH STACK:** Python | Polars | LightGBM | SciPy | Simulation & Scenario Analysis | PostgreSQL (Neon) | Streamlit | Plotly | GitHub Actions
 

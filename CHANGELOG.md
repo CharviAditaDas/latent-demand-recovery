@@ -2,6 +2,17 @@
 
 All notable changes are recorded here. Dates are ISO-8601.
 
+## 2026-11-15: Production load, final Streamlit acceptance and cleanup
+- **Neon production:** the sim-1.1 / forecast-1.1 serving data is loaded and validated. Production holds 1,100,469 rows in 24 serving tables
+  (the total the rehearsal predicted), migrations `001`–`003`, and `app_metadata` reports `sim-1.1` / `forecast-1.1`.
+- **App (`c542daa`):** Decision Room note explaining why an override need not change the weekly outcome proportionally under the rolling
+  policy; change chips below the displayed precision read "no material change"; consistent IBM Plex typography (theme font); cohort and
+  training-file wording on pages 01 and 02. No research, methodology or result change. CI passed.
+- **Final acceptance:** live Streamlit app with a verified live Neon connection; all 11 pages passed.
+- **Test-data cleanup (owner-approved):** the three test manager decisions (`decision_id` 16, 17, 18) and their three `decision_history`
+  rows were deleted. Both tables are now empty; no other table was touched.
+- **Documentation:** status statements that still described the serving-data load as pending were brought up to date.
+
 ## 2026-11-14: Final phase (decision quantiles, rolling Newsvendor, simulation, business value)
 Owner directive of 2026-11-14 (decisions D-032 to D-038, methodology §19). Phases 1–3 and forecast-1.0 are frozen and unchanged.
 - **Baseline proof before any change:** forecast-1.0 rebuilt from the frozen procedure (86/86 model hashes, every metric and all display forecasts identical); the committed sim-1.0 artifacts reproduced exactly.
@@ -10,7 +21,7 @@ Owner directive of 2026-11-14 (decisions D-032 to D-038, methodology §19). Phas
 - **Results:** Regime B, 5,000 series: 95% interval above zero in 20/20 cells on both windows (ΔNTC% +8.6% to +33.8% external). Regime A known-demand reference, 120 series: above zero in 12/20 cells, contains zero in 8 (every cost ratio at a 1-day shelf life; Cu/Co = 4), below zero in none. Against sim-1.0, ΔNTC% moved by at most 0.54 pp on the primary grid and no verdict changed. See `docs/results_final_phase.md`.
 - **Artifacts:** `business_value_grid.csv`, daily policy inputs for every decision day, reference daily trajectories, daily portfolio totals; `scripts/export_daily_trajectories.py` replays any cell exactly from committed inputs. Report tables and figures in `artifacts/reports/final_phase/`.
 - **App:** new view 11 Ordering & Final Results (daily ordering ledger, business value, sensitivity grid, quantile check); pages 05, 06, 08, 09 use the normalized NTC and ΔNTC% wording; the day-by-day view follows the selected window.
-- **Database:** additive migration `003_final_phase` (new nullable columns, three new tables). The production upgrade path was rehearsed on a local PostgreSQL (old schema and data plus a saved decision → migration 003 → reload: 18/18 validation checks, 16/16 live tests, user tables preserved). Migration 003 is **applied to the production Neon project** (`falling-sunset-49640331`, verified additive: existing data checksums and the 3 manager decisions unchanged). The serving-data load is pending a PostgreSQL connection (`docs/deployment.md` §0a).
+- **Database:** additive migration `003_final_phase` (new nullable columns, three new tables). The production upgrade path was rehearsed on a local PostgreSQL (old schema and data plus a saved decision → migration 003 → reload: 18/18 validation checks, 16/16 live tests, user tables preserved). Migration 003 is **applied to the production Neon project** (`falling-sunset-49640331`, verified additive: existing data checksums and the 3 manager decisions unchanged). The serving-data load was pending a PostgreSQL connection at this point (`docs/deployment.md` §0a); it has since been completed (see 2026-11-15).
 - **Ingestion:** `scripts/ingest_neon.py --upgrade` (atomic, row-level; writes only rows that differ; refuses to touch user tables or loaded Phase 1–3 tables; `--dry-run`). Rehearsed on a replica of production: 144,921 inserted, 283,166 updated, 672,382 untouched, zero writes to Phase 1–3 tables.
 - **Tests:** quantile mapping, order rule, lead time, FEFO, expiry, lost sales, spoilage, rolling decisions, no look-ahead, pairing, NTC, ΔNTC%, bootstrap pairing; artifact integrity; a hash manifest guards the frozen Phase 1–3 artifacts.
 
