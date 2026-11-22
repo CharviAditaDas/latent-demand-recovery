@@ -2,6 +2,22 @@
 
 All notable changes are recorded here. Dates are ISO-8601.
 
+## 2026-11-22: Final UAT, live verification, cleanup and project closure (documentation only)
+No code, research, model, artifact, schema or database change. Authoritative record: `docs/uat_closure_2026-11-22.md` (now CLOSED).
+- **Final UAT (build `7781d97`, v0.2.0):** 317/317 approved cases, 40/40 scenario cells and 11/11 live Streamlit sections passed. Live
+  manager-decision save through the UI, persistence after reload, CSV, responsive (390/768/1024/1440 px), navigation/state, security and
+  research-anchor checks passed. No blocking defect remains.
+- **Runtime recovery:** runtime/module-cache errors first seen on pages 06, 07, 08 and 10 of the deployed app disappeared after a
+  Streamlit reboot; the pages then passed. No code fix was needed.
+- **Controlled UAT cleanup:** the temporary production probe #22 and the live UI decision #23, with their history events, were removed by
+  the owner-side cleanup. `manager_decisions` and `decision_history` are back to 0 rows; no other table changed; fingerprints match the
+  pre-UAT baseline.
+- **Database integrity:** 28 tables, migrations 001–003, 28 PK, 20 FK, 22 CHECK, 1 unique, 141 NOT NULL constraints and 36 indexes valid;
+  cohort COH-5000-7f0b57bf (5,000) unchanged; sim-1.1 / forecast-1.1 active; app-role permissions unchanged.
+- **Documentation:** README, `docs/deployment.md` and `docs/resume_evidence_pack.md` status statements updated to the closed state.
+- **Known non-blocking observation:** the page 07 portfolio CSV keeps stored confidence codes (e.g. `HIGH`) while the UI shows labels
+  (DL-03 design).
+
 ## 2026-11-22: UAT closure (product fixes only; no research change)
 Baseline: final UAT 317/317 PASS, 40/40 scenario cells, 15/15 anchors, 0 Critical, 0 Major, 5 Minor (DL-01 to DL-05).
 Full record: `docs/uat_closure_2026-11-22.md`.

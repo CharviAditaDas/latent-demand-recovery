@@ -8,7 +8,7 @@ Research engine (local/remote) → validated artifacts (artifacts/app/*.parquet,
 The app never runs research computation. If `DATABASE_URL` is not set, it reads the committed
 serving tables, so it works even before Neon is connected.
 
-## 0. Actual configuration (set up 2026-10-01; status as of 2026-11-15)
+## 0. Actual configuration (set up 2026-10-01; status as of 2026-11-22, project closure)
 
 | Item | Value |
 |---|---|
@@ -21,10 +21,11 @@ serving tables, so it works even before Neon is connected.
 | Roles | `ldr_owner` (Neon-managed owner: migrations and ingestion only) · `ldr_app` (created by SQL, **not** in neon_superuser: SELECT on serving tables, INSERT/UPDATE only on `users`, `manager_decisions`, `decision_history`) |
 | Migrations | `001_init`, `002_app_role`, `003_final_phase` (tracked in `schema_migrations`) |
 | Loaded | 1,100,469 rows in 24 serving tables, sim-1.1 / forecast-1.1 (largest: `recovery_results` 485,000 daily rows); no hourly raw data |
-| HITL tables | The three test decisions (ids 16, 17, 18) and their history rows were removed on 2026-11-15 with owner approval. On 2026-11-22 one labelled UAT probe (`decision_id` 22, history 22, reason starting `[UAT-TEST 2026-11-22]`) was written as `ldr_app` to prove production persistence; it awaits owner approval for removal (see `docs/uat_closure_2026-11-22.md`) |
+| HITL tables | The three test decisions (ids 16, 17, 18) and their history rows were removed on 2026-11-15 with owner approval. On 2026-11-22 the final UAT wrote two temporary records: a production persistence probe (`decision_id` 22, reason starting `[UAT-TEST 2026-11-22]`) and decision 23, saved through the live UI. Both, with their history events, were removed the same day in the controlled owner-side cleanup. **Both tables hold 0 rows**; no UAT record remains (see `docs/uat_closure_2026-11-22.md`) |
 | Validation | `scripts/validate_neon.py` → `artifacts/reports/neon_validation.json`. The committed report (2026-10-04, 18/18 pass) predates the final-phase load; the sim-1.1 production data was validated at the final acceptance on 2026-11-15. Re-run the script from a machine with a PostgreSQL connection to refresh the committed report |
 | Live tests | `LDR_NEON_TESTS=1 pytest tests/integration/test_neon.py`: 16 tests (all pages render from Neon; HITL override persists with history). The HITL test inserts and then deletes one production row |
-| Streamlit | Deployed on Streamlit Community Cloud from `main`; live Neon connection verified; all 11 pages passed the final acceptance test (2026-11-15, `c542daa`) |
+| Streamlit | Deployed on Streamlit Community Cloud from `main`; live Neon connection verified; all 11 pages passed the final acceptance test (2026-11-15, `c542daa`). Final UAT closed on 2026-11-22 on build `7781d97` (v0.2.0): 11/11 live sections, live manager-decision save and persistence, CSV, responsive, navigation and security checks passed |
+| Integrity (2026-11-22, after UAT cleanup) | 28 tables; migrations 001–003; 28 PK, 20 FK, 22 CHECK, 1 unique, 141 NOT NULL constraints and 36 indexes valid; research, serving and metadata tables unchanged; app-role permissions unchanged |
 
 Credentials exist only in the local git-ignored `.env` (`DATABASE_URL` = `ldr_app`,
 `DATABASE_ADMIN_URL` = owner) and, for production, in Streamlit Secrets (`DATABASE_URL` only).

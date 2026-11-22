@@ -19,6 +19,8 @@ aggregation that no report states, it is marked **[derived]** with the artifact 
 > snapshot had HIGH 2,688 · MEDIUM 873, as recorded in `docs/results.md`.
 > Productization facts in this pack are current as of 2026-11-15: Neon holds 1,100,469 rows in 24 serving tables (sim-1.1); the app has 11 pages
 > and is deployed on Streamlit Community Cloud with a verified live Neon connection (all 11 pages passed the final acceptance test, `c542daa`).
+> Final UAT closed on 2026-11-22 on build `7781d97` (v0.2.0): 317/317 cases, 40/40 scenario cells, 11/11 live sections; temporary UAT
+> records removed, so `manager_decisions` and `decision_history` are empty (`docs/uat_closure_2026-11-22.md`).
 
 **Scope labels used throughout**
 
@@ -451,7 +453,7 @@ Lab · 07 Where Should We Act? · 08 Decision Room · 09 Methodology & Evidence 
 | Application | **Streamlit** (multi-page `st.navigation`), **Plotly** |
 | Database | **PostgreSQL 18 on Neon** (free plan), **psycopg 3**, SQL migrations, COPY ingestion, least-privilege app role |
 | Engineering | Git/GitHub, **GitHub Actions CI** (ruff + pytest on push to `main`), **pytest**, **ruff**, experiment registry with provenance checks, pinned dependencies |
-| Deployment | Streamlit Community Cloud with a live Neon data layer (verified 2026-11-15) |
+| Deployment | Streamlit Community Cloud with a live Neon data layer (verified 2026-11-15; final UAT closed 2026-11-22 on `7781d97`) |
 | BI export | Power BI-ready star-schema CSV exports (`artifacts/powerbi/`, 8 tables); no Power BI report file is in the repository |
 | **Not used** | SHAP, scikit-learn, statsmodels, DuckDB (none imported) |
 
@@ -465,7 +467,7 @@ Lab · 07 Where Should We Act? · 08 Decision Room · 09 Methodology & Evidence 
 | CI | GitHub Actions `ci` workflow; latest run on `main` (#33, `c542daa`) succeeded | GitHub Actions API |
 | Lint | ruff: all checks passed | this session |
 | Neon validation | **18/18 checks pass** (committed report of 2026-10-04, before the final-phase load), incl. row-count parity, numeric parity on 14 columns, experiment/model/scenario ID match, no raw-scale tables, privilege denials (UPDATE/CREATE/TRUNCATE). The sim-1.1 production data was validated at the final acceptance (2026-11-15) | `artifacts/reports/neon_validation.json` |
-| Neon schema | 28 tables (24 serving + `manager_decisions`, `decision_history`, `users`, `schema_migrations`); 36 indexes; 28 PK, 20 FK, 22 CHECK constraints; 3 migrations | live catalog query, 2026-11-15; `db/migrations/` |
+| Neon schema | 28 tables (24 serving + `manager_decisions`, `decision_history`, `users`, `schema_migrations`); 36 indexes; 28 PK, 20 FK, 22 CHECK constraints; 3 migrations (re-verified valid after the UAT cleanup, 2026-11-22) | live catalog query, 2026-11-15; `docs/uat_closure_2026-11-22.md` §12; `db/migrations/` |
 | Neon data | 1,100,469 rows (largest `recovery_results` 485,000), about 244 MB of the 512 MB free limit; no raw hourly data | `docs/deployment.md`; live query, 2026-11-15 |
 | Security | Least-privilege `ldr_app` role (SELECT on serving tables, writes only HITL tables); owner credentials never used by the app (test-enforced); secrets git-ignored | `db/migrations/002_app_role.sql`; `docs/deployment.md` §3 |
 | Data-quality checks | Nulls, duplicates, malformed hourly arrays, negative/non-finite sales, daily = Σ hourly (4,850,000 rows), stock-status encoding verified on 100% of rows; 17,373 discount anomalies flagged, nothing deleted or imputed | `profile.json`; `artifacts/reports/data_quality/` |
@@ -495,10 +497,11 @@ appears as a row in `experiment_runs` (and Neon) but no result uses it. The lega
 
 **NOT VERIFIED — DO NOT USE ON RESUME**
 - GBM "unbiased on out-of-time in-stock hours (WPE +0.2%)": stated in `docs/research_log.md` only, not in a committed artifact.
-- Any user, adoption or usage numbers (`users`, `manager_decisions` and `decision_history` are empty; the test decisions were removed on 2026-11-15).
+- Any user, adoption or usage numbers (`users`, `manager_decisions` and `decision_history` are empty; the test decisions were removed on 2026-11-15 and the temporary UAT records #22 and #23 on 2026-11-22).
 
 *Resolved 2026-11-15:* "Deployed on Streamlit Community Cloud with a Neon-backed data layer" is now verified (live Neon connection
-confirmed; all 11 pages passed the final acceptance test on `c542daa`). It may be claimed.
+confirmed; all 11 pages passed the final acceptance test on `c542daa`). It may be claimed. The final UAT (317/317 cases, 11/11 live
+sections, build `7781d97`) closed on 2026-11-22.
 
 **MISSING FROM AUTHORITATIVE ARTIFACTS — DO NOT CLAIM**
 - Any AED/USD or monetary saving; any absolute cost figure outside normalized units.

@@ -35,6 +35,11 @@ All economics are *normalized, relative, counterfactual and scenario-based* and 
 
 ## Status
 
+**Project status (2026-11-22): closed.** Research and final-phase analysis complete; Neon production serving data loaded and
+verified; final UAT complete (317/317 cases, 40/40 scenario cells, 11/11 live Streamlit sections) on build `7781d97` (v0.2.0); temporary
+UAT records removed, production `manager_decisions` and `decision_history` empty. Closure record:
+[docs/uat_closure_2026-11-22.md](docs/uat_closure_2026-11-22.md).
+
 | Phase | Output | Status |
 |---|---|---|
 | 0 Repository and infrastructure integrity | strict provenance, pinned deps, CI, methodology v2 | done |
@@ -46,8 +51,8 @@ All economics are *normalized, relative, counterfactual and scenario-based* and 
 | 5b Decision-quantile extension (forecast-1.1) | `artifacts/forecast/quantile_extension_*`, `newsvendor_quantiles_*` | done (final phase) |
 | 6–8 Rolling Newsvendor, simulation, value (sim-1.1) | `artifacts/simulation/` | done (final phase; supersedes sim-1.0) |
 | 9 Result packaging | `artifacts/app/` (serving tables) | done |
-| 10 Neon | project `latent-demand-recovery` (free); `db/migrations/`, ingestion, validation | sim-1.1 / forecast-1.1 serving data loaded and validated (migrations 001–003; 1,100,469 rows in 24 serving tables; see `docs/deployment.md`) |
-| 11 Streamlit | `app/streamlit/` (11 pages) | deployed on Streamlit Community Cloud from `main`; live Neon connection verified; all 11 pages passed the final acceptance test (2026-11-15, `c542daa`); UAT closure fixes and retest: [docs/uat_closure_2026-11-22.md](docs/uat_closure_2026-11-22.md) |
+| 10 Neon | project `latent-demand-recovery` (free); `db/migrations/`, ingestion, validation | sim-1.1 / forecast-1.1 serving data loaded and validated (migrations 001–003; 1,100,469 rows in 24 serving tables; see `docs/deployment.md`); integrity re-verified after UAT cleanup (2026-11-22); HITL tables empty |
+| 11 Streamlit | `app/streamlit/` (11 pages) | deployed on Streamlit Community Cloud from `main`; live Neon connection verified; all 11 pages passed the final acceptance test (2026-11-15, `c542daa`); final UAT closed on 2026-11-22 (build `7781d97`: 11/11 live sections, live manager-decision save and persistence verified, then cleaned up): [docs/uat_closure_2026-11-22.md](docs/uat_closure_2026-11-22.md) |
 | 12 Power BI exports | `artifacts/powerbi/`, `docs/powerbi.md` | refreshed |
 | 13 Final-phase report artifacts | `docs/results_final_phase.md`, `artifacts/reports/final_phase/` | done |
 
