@@ -47,7 +47,7 @@ All economics are *normalized, relative, counterfactual and scenario-based* and 
 | 6–8 Rolling Newsvendor, simulation, value (sim-1.1) | `artifacts/simulation/` | done (final phase; supersedes sim-1.0) |
 | 9 Result packaging | `artifacts/app/` (serving tables) | done |
 | 10 Neon | project `latent-demand-recovery` (free); `db/migrations/`, ingestion, validation | sim-1.1 / forecast-1.1 serving data loaded and validated (migrations 001–003; 1,100,469 rows in 24 serving tables; see `docs/deployment.md`) |
-| 11 Streamlit | `app/streamlit/` (11 pages) | deployed on Streamlit Community Cloud from `main`; live Neon connection verified; all 11 pages passed the final acceptance test (2026-11-15, `c542daa`) |
+| 11 Streamlit | `app/streamlit/` (11 pages) | deployed on Streamlit Community Cloud from `main`; live Neon connection verified; all 11 pages passed the final acceptance test (2026-11-15, `c542daa`); UAT closure fixes and retest: [docs/uat_closure_2026-11-22.md](docs/uat_closure_2026-11-22.md) |
 | 12 Power BI exports | `artifacts/powerbi/`, `docs/powerbi.md` | refreshed |
 | 13 Final-phase report artifacts | `docs/results_final_phase.md`, `artifacts/reports/final_phase/` | done |
 

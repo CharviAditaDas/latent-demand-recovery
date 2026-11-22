@@ -243,6 +243,15 @@ div[data-testid="stVerticalBlockBorderWrapper"]{border-radius:8px;}
 .ldr-status .dot.off{background:var(--warn);}
 .ldr-status .dot.bad{background:var(--neg);}
 @media (max-width:640px){.ldr-kpi .v{font-size:1.5rem;}.ldr-story .cols>div{border-right:none;border-bottom:1px solid var(--border);}}
+/* collapsed sidebar (phones/tablets, or collapsed by hand): the header holding the logo and the expand toggle stays on screen,
+   so give it an opaque background and keep the page content below it instead of letting it scroll underneath (UAT DL-02) */
+body:has([data-testid="stExpandSidebarButton"]) [data-testid="stHeader"]{background:var(--bg);border-bottom:1px solid var(--border);}
+body:has([data-testid="stExpandSidebarButton"]) [data-testid="stMainBlockContainer"]{padding-top:calc(3.75rem + 1.2rem);}
+@media (max-width:768px){[data-testid="stHeader"]{background:var(--bg);border-bottom:1px solid var(--border);}
+[data-testid="stMainBlockContainer"],.block-container{padding-top:calc(3.75rem + 1.2rem);}}
+/* primary buttons: the global p colour above must not override the white label (contrast 2.0:1 -> 5.3:1) */
+[data-testid="stBaseButton-primary"] p,[data-testid="stBaseButton-primary"] span{color:#FFFFFF;}
+.ldr-build{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:.68rem;color:var(--muted);margin-top:.45rem;word-break:break-all;}
 </style>
 """
 
@@ -337,6 +346,23 @@ def badge(text: str, tone: str = "neutral") -> str:
 CONF_TONE = {"HIGH": "pos", "MEDIUM": "warn", "LOW": "neg", "NOT_NEEDED": "neutral"}
 RISK_TONE = {"LOW": "pos", "MEDIUM": "warn", "HIGH": "neg"}
 
+# User-facing labels for stored codes, in business order. Only the display changes; filters keep the stored values.
+CONF_LABEL = {"HIGH": "High", "MEDIUM": "Medium", "LOW": "Low", "NOT_NEEDED": "Not needed (fully observed)"}
+RISK_LABEL = {"HIGH": "High", "MEDIUM": "Medium", "LOW": "Low"}
+STOCKOUT_ORDER = ("Low", "Medium", "High")
+
+
+def ordered(values, order) -> list:
+    """Values in the given business order; anything unexpected is appended in sorted order so nothing is hidden."""
+    present = set(values)
+    return [v for v in order if v in present] + sorted(present - set(order), key=str)
+
+
+def days(n) -> str:
+    """'1 day', '3 days'."""
+    n = int(n)
+    return f"{n} day" if n == 1 else f"{n} days"
+
 
 def empty_state(st, title: str, message: str = "") -> None:
     render(st, f'<div class="ldr-empty"><div class="t">{esc(title)}</div><div>{esc(message)}</div></div>')
@@ -393,8 +419,12 @@ def sidebar_status(st, repo) -> None:
     s = repo.status()
     _SOURCE["status"] = s
     dot, head, sub = STATUS_TEXT[s]
+    from ldr.app.build import build_info, build_label
+
+    full = build_info()["commit"] or "unknown"
     st.sidebar.markdown(f'<div class="ldr-status"><span class="dot {dot}"></span><b>{esc(head)}</b><br>{esc(sub)}'
-                        f'<br><span style="opacity:.8">{esc(ECON_LABEL)}</span></div>', unsafe_allow_html=True)
+                        f'<br><span style="opacity:.8">{esc(ECON_LABEL)}</span>'
+                        f'<div class="ldr-build" title="Git commit {esc(full)}">Build: {esc(build_label())}</div></div>', unsafe_allow_html=True)
 
 
 # --------------------------------------------------------------------------- selectors

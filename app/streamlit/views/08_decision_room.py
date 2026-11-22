@@ -3,11 +3,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
 
+import pandas as pd  # noqa: E402
 import plotly.graph_objects as go  # noqa: E402
 import streamlit as st  # noqa: E402
 
 from ldr.app import ui, whatif  # noqa: E402
-from ldr.app.data import Repository  # noqa: E402
+from ldr.app.data import REASON_MAX_CHARS, InvalidDecision, Repository  # noqa: E402
 from ldr.app.ui import fmt_num, fmt_pct  # noqa: E402
 from ldr.recovery.conformal import CONFIDENCE_EXPLANATION  # noqa: E402
 
@@ -82,7 +83,7 @@ facts = [
     ("Cost ratio Cu/Co", f"{ratio:g}", "How much worse a lost sale is than a spoiled unit."),
     ("Critical ratio", f"{d.critical_ratio:.2f}", "Share of demand outcomes the order should cover: Cu ÷ (Cu + Co)."),
     ("Order-up-to level", fmt_num(d[f"order_up_to_{pipeline}"]), "Forecast quantile at the critical ratio."),
-    ("Lead time · shelf life", f"1 day · {shelf} days", "Scenario assumptions, not observed facts."),
+    ("Lead time · shelf life", f"{ui.days(1)} · {ui.days(shelf)}", "Scenario assumptions, not observed facts."),
     ("Recommended order", fmt_num(d[f"recommended_order_{pipeline}"]), "max(0, order-up-to − on-hand − outstanding)."),
 ]
 ui.render(st, '<div class="ldr-card" style="padding:6px 0"><table style="width:100%;border-collapse:collapse;font-size:.88rem">'
@@ -148,23 +149,51 @@ fig.update_xaxes(title="external-holdout day", dtick=1)
 ui.chart(st, ui.style_fig(fig, "What happens over the week with this order", 300))
 
 ui.section(st, "10 · Save decision", "Record the decision and its rationale")
-reason = st.text_input("Reason for override (optional)", key="dr_reason")
+reason = st.text_input("Reason for override (optional)", key="dr_reason", max_chars=REASON_MAX_CHARS)
 if st.button("Save manager decision", type="primary", icon=":material/save:", key="dr_save"):
     payload = {"store_id": store, "product_id": prod, "decision_day": 89, "cost_ratio": ratio, "shelf_life": shelf, "lead_time": 1,
-               "pipeline": pipeline, "recommended_order": float(rec_q), "override_order": float(q), "reason": reason or None,
+               "pipeline": pipeline, "recommended_order": float(rec_q), "override_order": float(q), "reason": (reason or "").strip() or None,
                "simulated_lost": o["lost"], "simulated_spoilage": o["spoilage"], "simulated_fill_rate": o["fill_rate"],
                "simulated_ntc": o["ntc"], "recommended_ntc": bt["ntc"]}
-    try:
-        did = repo.save_manager_decision(payload)
-    except Exception:
-        did, err = None, True
-    else:
-        err = False
-    if did:
-        st.success(f"Saved decision #{did} to Neon. Decision history updated.")
+    problems = repo.validate_manager_decision(payload)
+    did, err = None, False
+    if not problems:
+        try:
+            did = repo.save_manager_decision(payload)
+        except InvalidDecision as e:
+            problems = e.problems
+        except Exception:
+            err = True  # never show driver messages: they can contain connection details
+    if problems:
+        st.error("The decision was not saved. " + " ".join(problems))
+    elif did:
+        st.success(f"Saved decision #{did} to Neon for store {store} · SKU {prod}: order {fmt_num(q)} (recommended {fmt_num(rec_q)}), "
+                   f"Cu/Co {ratio:g}, shelf life {ui.days(shelf)}, {ui.PIPE_LABEL[pipeline].lower()}. Decision history updated.")
     elif err:
-        st.error("The decision could not be saved right now. Please try again.")
+        st.error("The decision could not be saved right now. Nothing was recorded; please try again.")
     else:
         st.session_state.setdefault("local_decisions", []).append(payload)
         st.warning("Live database not configured: the decision is kept for this session only.")
-ui.render(st, f'<div class="ldr-sub" style="margin-top:.4rem">{ui.esc(ui.ECON_LABEL)} Saved decisions appear in 10 Audit & Reproducibility.</div>')
+
+# Decisions already saved for this store-SKU, read back from the database on every run (they survive refreshes and new sessions).
+ui.render(st, f'<div class="ldr-crumb" style="margin-top:1rem">Saved decisions for store {store} · SKU {prod}</div>')
+try:
+    saved = repo.manager_decisions(store, prod) if repo.backend == "neon" else pd.DataFrame(
+        [d for d in st.session_state.get("local_decisions", []) if d["store_id"] == store and d["product_id"] == prod])
+except Exception:
+    saved = None
+    st.warning("Saved decisions could not be loaded right now.")
+if saved is not None and len(saved):
+    cols = [c for c in ("decision_id", "created_at", "cost_ratio", "shelf_life", "pipeline", "recommended_order", "override_order", "simulated_ntc",
+                        "recommended_ntc", "reason") if c in saved.columns]
+    st.dataframe(saved[cols].assign(**({"reason": saved.reason.fillna("—")} if "reason" in saved.columns else {})), hide_index=True, width="stretch",
+                 column_config={"decision_id": st.column_config.NumberColumn("Decision #", format="%d"), "created_at": "Saved (UTC)", "cost_ratio": "Cu/Co",
+                                "shelf_life": "Shelf life (days)", "pipeline": "Signal",
+                                "recommended_order": st.column_config.NumberColumn("Recommended", format="%.2f"),
+                                "override_order": st.column_config.NumberColumn("Decided", format="%.2f"),
+                                "simulated_ntc": st.column_config.NumberColumn("Cost (decided)", format="%.2f"),
+                                "recommended_ntc": st.column_config.NumberColumn("Cost (recommended)", format="%.2f"), "reason": "Reason"})
+elif saved is not None:
+    ui.render(st, '<div class="ldr-sub">No decision has been saved for this store-SKU yet.</div>')
+ui.render(st, f'<div class="ldr-sub" style="margin-top:.4rem">{ui.esc(ui.ECON_LABEL)} Each save adds a new decision record (the log is append-only); '
+              'all decisions and their history events appear in 10 Audit & Reproducibility.</div>')

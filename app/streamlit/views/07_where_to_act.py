@@ -28,29 +28,48 @@ with st.container(border=True):
     ui.render(st, '<div class="ldr-crumb" style="margin-bottom:0">Refine the portfolio</div>')
     a, b, c, d = st.columns(4)
     f = df.copy()
-    for col, (field, label) in zip((a, b, c, d), (("city_id", "City"), ("first_category_id", "Category"), ("volume_tier", "Volume tier"),
-                                                  ("stockout_tier", "Stockout intensity"))):
-        chosen = col.multiselect(label, sorted(df[field].dropna().unique().tolist()), key=f"pf_{field}")
+    # (field, label, business order or None for numeric/alphabetical order, display labels or None). Options keep the stored
+    # values, so filtering is unchanged; only the text shown and the option order differ (UAT DL-03).
+    for col, (field, label, order, names) in zip((a, b, c, d), (
+            ("city_id", "City", None, None), ("first_category_id", "Category", None, None),
+            ("volume_tier", "Volume tier", ("A", "B", "C"), None), ("stockout_tier", "Stockout intensity", ui.STOCKOUT_ORDER, None))):
+        vals = df[field].dropna().unique().tolist()
+        chosen = col.multiselect(label, ui.ordered(vals, order) if order else sorted(vals), key=f"pf_{field}",
+                                 format_func=(lambda v, n=names: n.get(v, str(v))) if names else str)
         if chosen:
             f = f[f[field].isin(chosen)]
-    a, b, c, d = st.columns(4)
-    for col, (field, label) in zip((a, b), (("recovery_confidence", "Recovery confidence"), ("dri_level", "Decision risk"))):
-        chosen = col.multiselect(label, sorted(df[field].dropna().unique().tolist()), key=f"pf_{field}")
+    a, b, c = st.columns(3)
+    for col, (field, label, names) in zip((a, b), (("recovery_confidence", "Recovery confidence", ui.CONF_LABEL),
+                                                    ("dri_level", "Decision risk", ui.RISK_LABEL))):
+        chosen = col.multiselect(label, ui.ordered(df[field].dropna().unique().tolist(), list(names)), key=f"pf_{field}",
+                                 format_func=lambda v, n=names: n.get(v, str(v)))
         if chosen:
             f = f[f[field].isin(chosen)]
     min_flags = c.select_slider("Minimum evidence flags", [0, 1, 2, 3, 4, 5], value=0, key="pf_flags",
                                 help="Number of the five evidence flags present. This is a count of evidence, not a score.")
     f = f[f.opportunity_flags >= min_flags]
-    impact = d.selectbox("Economic impact", ["Any", "Recovered policy better (REV > 0)", "Raw policy better (REV < 0)"], key="pf_impact")
-    if impact.startswith("Recovered"):
-        f = f[f.default_rev > 0]
-    elif impact.startswith("Raw"):
-        f = f[f.default_rev < 0]
-    t1, t2, _ = st.columns([1, 1, 2])
+    t1, t2, t3 = st.columns([1, 1, 2])  # the impact selector gets a wide slot so its selected label is not cut off (UAT DL-04)
     if t1.toggle("Material forecast divergence only", key="pf_div"):
         f = f[f.flag_material_divergence.astype(bool)]
     if t2.toggle("Order change only", key="pf_ord"):
         f = f[f.flag_order_change.astype(bool)]
+    # Every store-SKU falls in exactly one of the three REV classes, so the options partition the view (UAT DL-04).
+    IMPACT = {"any": "Any", "recovered": "Recovered better (REV > 0)", "raw": "Raw better (REV < 0)", "equal": "Equal cost (REV = 0)"}
+    impact = t3.selectbox("Economic impact", list(IMPACT), format_func=IMPACT.get, key="pf_impact",
+                          help="Reference-scenario REV per store-SKU. Recovered better: the recovered-demand policy has the lower normalized cost. "
+                               "Raw better: the raw-sales policy has the lower cost. Equal cost: both policies have exactly the same cost (REV = 0).")
+    before_impact = f
+    if impact == "recovered":
+        f = f[f.default_rev > 0]
+    elif impact == "raw":
+        f = f[f.default_rev < 0]
+    elif impact == "equal":
+        f = f[f.default_rev == 0]
+    r = before_impact.default_rev
+    n_pos, n_neg, n_eq = int((r > 0).sum()), int((r < 0).sum()), int((r == 0).sum())
+    ui.render(st, f'<div class="ldr-sub" style="max-width:none">Economic impact of the {len(before_impact):,} store-SKUs matching the other filters: '
+                  f'<b>{n_pos:,}</b> recovered better · <b>{n_neg:,}</b> raw better · <b>{n_eq:,}</b> equal cost '
+                  f'({n_pos:,} + {n_neg:,} + {n_eq:,} = {n_pos + n_neg + n_eq:,}).</div>')
 
 if not len(f):
     ui.empty_state(st, "No store-SKU meets the current filters", "Relax a filter to widen the view.")
@@ -109,8 +128,10 @@ order = {"HIGH": 0, "MEDIUM": 1, "LOW": 2}
 tbl = f.assign(_r=f.dri_level.map(order)).sort_values(["opportunity_flags", "_r", "default_rev"], ascending=[False, True, False])
 view = tbl[["store_id", "product_id", "city_id", "first_category_id", "volume_tier", "stockout_tier", "dvs", "recovery_confidence", "dri_level",
             "opportunity_flags", *FLAGS, "default_rev"]].reset_index(drop=True)
+view_shown = view.assign(recovery_confidence=view.recovery_confidence.map(lambda v: ui.CONF_LABEL.get(v, v)),
+                         dri_level=view.dri_level.map(lambda v: ui.RISK_LABEL.get(v, v)))  # display labels only (UAT DL-03)
 event = st.dataframe(
-    view, hide_index=True, width="stretch", height=380, on_select="rerun", selection_mode="single-row", key="pf_table",
+    view_shown, hide_index=True, width="stretch", height=380, on_select="rerun", selection_mode="single-row", key="pf_table",
     column_config={"store_id": "Store", "product_id": "SKU", "city_id": "City", "first_category_id": "Category", "volume_tier": "Volume",
                    "stockout_tier": "Stockouts", "dvs": st.column_config.ProgressColumn("Visibility (DVS)", min_value=0, max_value=100, format="%.0f"),
                    "recovery_confidence": "Confidence", "dri_level": "Decision risk", "opportunity_flags": st.column_config.NumberColumn("Flags", format="%d"),
@@ -132,9 +153,12 @@ gap = item.recovery_gap_share
 what = (f"{item.stockout_tier} stockout intensity with demand visibility {item.dvs:.0f}/100; recovered demand is "
         f"{fmt_pct(gap, signed=True)} versus recorded sales.")
 why = (("Evidence present: " + ", ".join(present) + ". ") if present else "No evidence flag is present. ") + \
-      f"Recovery confidence {item.recovery_confidence.replace('_', ' ').lower()}: {CONFIDENCE_EXPLANATION.get(item.recovery_confidence, '')}"
-impact_txt = (f"Reference-scenario REV {fmt_pct(item.default_rev, signed=True)}: the "
-              f"{'recovered' if item.default_rev > 0 else 'raw'} policy has the lower normalized cost for this item. "
+      f"Recovery confidence {ui.CONF_LABEL.get(item.recovery_confidence, item.recovery_confidence).lower()}: {CONFIDENCE_EXPLANATION.get(item.recovery_confidence, '')}"
+if item.default_rev == 0:  # REV exactly zero: neither policy is cheaper (UAT DL-04)
+    who = "both policies have exactly the same normalized cost for this item"
+else:
+    who = f"the {'recovered' if item.default_rev > 0 else 'raw'} policy has the lower normalized cost for this item"
+impact_txt = (f"Reference-scenario REV {fmt_pct(item.default_rev, signed=True)}: {who}. "
               f"Order changes by {fmt_pct(item.order_change_rel)} between signals.")
 dec = {"HIGH": "Review before accepting the recommendation; drivers: ", "MEDIUM": "Check the single risk driver: ",
        "LOW": "Recommendation is stable across signals; low review priority. Drivers: "}.get(item.dri_level, "") + item.dri_drivers + "."

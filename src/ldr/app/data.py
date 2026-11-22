@@ -183,11 +183,23 @@ class Repository:
         return self._cached("decision_summary", neon if self.backend == "neon" else local)
 
     # ---------------------------------------------------------------- HITL writes
+    def validate_manager_decision(self, row: dict) -> list[str]:
+        """Problems that would make a decision record malformed; empty if it can be saved."""
+        return validate_manager_decision(row, self.table("store_skus"))
+
     def save_manager_decision(self, row: dict) -> int | None:
+        """Insert one decision and its 'created' history event in a single transaction (append-only log).
+
+        Raises ``InvalidDecision`` (nothing is written) if the record fails validation. Returns None on the offline backend.
+        """
+        problems = self.validate_manager_decision(row)
+        if problems:
+            raise InvalidDecision(problems)
         if self.backend != "neon":
             return None
         from ldr.database.connection import connect
 
+        row = {k: (lambda v: v.item() if hasattr(v, "item") else v)(row.get(k)) for k in DECISION_FIELDS}  # numpy scalars -> Python
         cols = ", ".join(row)
         ph = ", ".join(["%s"] * len(row))
         with connect(self.url) as conn, conn.cursor() as cur:
@@ -198,10 +210,88 @@ class Repository:
             conn.commit()
         return did
 
-    def manager_decisions(self) -> pd.DataFrame:
+    def manager_decisions(self, store_id: int | None = None, product_id: int | None = None) -> pd.DataFrame:
+        """Saved decisions, newest first; optionally for one store-SKU. Never cached."""
         if self.backend != "neon":
             return pd.DataFrame()
-        return self._sql("SELECT * FROM manager_decisions ORDER BY created_at DESC LIMIT 500")
+        if store_id is not None and product_id is not None:
+            return self._sql("SELECT * FROM manager_decisions WHERE store_id = %s AND product_id = %s ORDER BY created_at DESC, decision_id DESC",
+                             (int(store_id), int(product_id)))
+        return self._sql("SELECT * FROM manager_decisions ORDER BY created_at DESC, decision_id DESC LIMIT 500")
+
+    def decision_history(self) -> pd.DataFrame:
+        """Decision events (created / updated / withdrawn) with the store-SKU they belong to, newest first. Never cached."""
+        if self.backend != "neon":
+            return pd.DataFrame()
+        return self._sql("""SELECT h.history_id, h.decision_id, h.action, h.old_override, h.new_override, h.actor, h.at,
+                                   d.store_id, d.product_id
+                            FROM decision_history h JOIN manager_decisions d USING (decision_id)
+                            ORDER BY h.at DESC, h.history_id DESC LIMIT 500""")
+
+
+DECISION_FIELDS = ("store_id", "product_id", "decision_day", "cost_ratio", "shelf_life", "lead_time", "pipeline", "recommended_order",
+                   "override_order", "reason", "simulated_lost", "simulated_spoilage", "simulated_fill_rate", "simulated_ntc", "recommended_ntc")
+REQUIRED_FIELDS = ("store_id", "product_id", "decision_day", "cost_ratio", "shelf_life", "lead_time", "pipeline", "recommended_order",
+                   "override_order")
+ALLOWED_COST_RATIOS = (0.25, 0.5, 1.0, 2.0, 4.0)
+ALLOWED_SHELF_LIVES = (1, 3, 5, 7)
+REASON_MAX_CHARS = 500
+
+
+class InvalidDecision(ValueError):
+    def __init__(self, problems: list[str]):
+        super().__init__("; ".join(problems))
+        self.problems = problems
+
+
+def _finite(x) -> bool:
+    import math
+
+    try:
+        return x is not None and not isinstance(x, bool) and math.isfinite(float(x))
+    except (TypeError, ValueError):
+        return False
+
+
+def validate_manager_decision(row: dict, store_skus: pd.DataFrame | None = None) -> list[str]:
+    """Checks the record against the schema and the app's operating grid. Mirrors the database constraints so a bad
+    record is refused with a readable message before anything is sent."""
+    p = []
+    missing = [k for k in REQUIRED_FIELDS if row.get(k) is None or (isinstance(row.get(k), str) and not row[k].strip())]
+    if missing:
+        p.append("Missing required field(s): " + ", ".join(missing) + ".")
+    unknown = sorted(set(row) - set(DECISION_FIELDS))
+    if unknown:
+        p.append("Unexpected field(s): " + ", ".join(unknown) + ".")
+    if row.get("pipeline") is not None and row["pipeline"] not in ("raw", "recovered"):
+        p.append("Demand signal must be 'raw' or 'recovered'.")
+    if row.get("cost_ratio") is not None and (not _finite(row["cost_ratio"]) or float(row["cost_ratio"]) not in ALLOWED_COST_RATIOS):
+        p.append("Cost ratio Cu/Co must be one of 0.25, 0.5, 1, 2, 4.")
+    if row.get("shelf_life") is not None and (not _finite(row["shelf_life"]) or float(row["shelf_life"]) not in ALLOWED_SHELF_LIVES):
+        p.append("Shelf life must be 1, 3, 5 or 7 days.")
+    if row.get("lead_time") is not None and (not _finite(row["lead_time"]) or float(row["lead_time"]) != 1):
+        p.append("Lead time must be 1 day.")
+    if row.get("decision_day") is not None and (not _finite(row["decision_day"]) or float(row["decision_day"]) != 89):
+        p.append("Decision day must be 89.")
+    for k, label in (("override_order", "Decided order quantity"), ("recommended_order", "Recommended order quantity")):
+        v = row.get(k)
+        if v is not None and (not _finite(v) or float(v) < 0):
+            p.append(f"{label} must be a finite number of at least 0.")
+    for k in ("simulated_lost", "simulated_spoilage", "simulated_fill_rate", "simulated_ntc", "recommended_ntc"):
+        if row.get(k) is not None and not _finite(row[k]):
+            p.append(f"{k} must be a finite number.")
+    reason = row.get("reason")
+    if reason is not None and (not isinstance(reason, str) or len(reason) > REASON_MAX_CHARS):
+        p.append(f"Reason must be text of at most {REASON_MAX_CHARS} characters.")
+    s, q = row.get("store_id"), row.get("product_id")
+    if store_skus is not None and s is not None and q is not None:
+        try:
+            ok = bool(((store_skus.store_id == int(s)) & (store_skus.product_id == int(q))).any())
+        except (TypeError, ValueError):
+            ok = False
+        if not ok:
+            p.append(f"Store {s} / SKU {q} is not in the frozen cohort.")
+    return p
 
 
 @lru_cache(maxsize=16)

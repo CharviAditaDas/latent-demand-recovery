@@ -21,7 +21,7 @@ serving tables, so it works even before Neon is connected.
 | Roles | `ldr_owner` (Neon-managed owner: migrations and ingestion only) · `ldr_app` (created by SQL, **not** in neon_superuser: SELECT on serving tables, INSERT/UPDATE only on `users`, `manager_decisions`, `decision_history`) |
 | Migrations | `001_init`, `002_app_role`, `003_final_phase` (tracked in `schema_migrations`) |
 | Loaded | 1,100,469 rows in 24 serving tables, sim-1.1 / forecast-1.1 (largest: `recovery_results` 485,000 daily rows); no hourly raw data |
-| HITL tables | `manager_decisions` and `decision_history` are empty: the three test decisions (ids 16, 17, 18) and their history rows were removed on 2026-11-15 with owner approval |
+| HITL tables | The three test decisions (ids 16, 17, 18) and their history rows were removed on 2026-11-15 with owner approval. On 2026-11-22 one labelled UAT probe (`decision_id` 22, history 22, reason starting `[UAT-TEST 2026-11-22]`) was written as `ldr_app` to prove production persistence; it awaits owner approval for removal (see `docs/uat_closure_2026-11-22.md`) |
 | Validation | `scripts/validate_neon.py` → `artifacts/reports/neon_validation.json`. The committed report (2026-10-04, 18/18 pass) predates the final-phase load; the sim-1.1 production data was validated at the final acceptance on 2026-11-15. Re-run the script from a machine with a PostgreSQL connection to refresh the committed report |
 | Live tests | `LDR_NEON_TESTS=1 pytest tests/integration/test_neon.py`: 16 tests (all pages render from Neon; HITL override persists with history). The HITL test inserts and then deletes one production row |
 | Streamlit | Deployed on Streamlit Community Cloud from `main`; live Neon connection verified; all 11 pages passed the final acceptance test (2026-11-15, `c542daa`) |
@@ -88,10 +88,20 @@ Expected size is about 150 MB, well below the 0.5 GB free-plan limit. The raw ho
    - **Offline fallback: committed serving tables**: no `DATABASE_URL` was found. This is intended for local development and CI only. If production shows it, add the secret in step 3 and reboot the app (App → ⋮ → Reboot).
 
    The application runtime never reads `DATABASE_ADMIN_URL`; a test enforces this.
+6. Check the build line at the bottom of the sidebar status box, for example
+   `Build: DemandLens v0.2.0 · main@1a2b3c4 · started 2026-11-22 14:05 UTC` (full commit on hover, and on page 10 under
+   *Running application build*). It is the commit of the checkout the app runs from, read with `git` or from `.git` directly,
+   so a tester can match the live app to a commit on `main`. "started" is when the app process last (re)started. On a host
+   without a Git checkout, set the optional, non-secret environment variable `LDR_BUILD_COMMIT` to the deployed SHA.
+   Nothing in the build line comes from credentials.
 
 ## 3. Security
 - `.env`, `.streamlit/secrets.toml` and every credential pattern are git-ignored. Only `.env.example` and `.streamlit/secrets.toml.example` (placeholders) are committed.
-- The app writes only to `manager_decisions` and `decision_history` (the human-in-the-loop log).
+- The app writes only to `manager_decisions` and `decision_history` (the human-in-the-loop log). Each save is one transaction that
+  inserts a decision and its `created` history event; the log is append-only (a repeat save adds a new decision, nothing is
+  updated or deleted, and `ldr_app` has no DELETE privilege). Records are validated before anything is sent (required fields,
+  order quantity finite and ≥ 0, Cu/Co and shelf life on the scenario grid, store-SKU in the cohort, reason ≤ 500 characters);
+  database errors are never shown to the user, because driver messages can contain connection details.
 - CI (GitHub Actions) runs lint and unit tests only. It needs no secrets and runs no heavy jobs.
 
 ## 4. Local run

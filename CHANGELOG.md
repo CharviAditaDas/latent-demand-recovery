@@ -2,6 +2,32 @@
 
 All notable changes are recorded here. Dates are ISO-8601.
 
+## 2026-11-22: UAT closure (product fixes only; no research change)
+Baseline: final UAT 317/317 PASS, 40/40 scenario cells, 15/15 anchors, 0 Critical, 0 Major, 5 Minor (DL-01 to DL-05).
+Full record: `docs/uat_closure_2026-11-22.md`.
+- **DL-01:** "1 day · 1 days" in the Decision Room (and "Shelf life 1 days" in the Scenario Lab) now use singular/plural (`ui.days`).
+- **DL-02:** when the sidebar is collapsed (≤ 768 px, or collapsed by hand) the header holding the logo and toggle is opaque and the
+  page starts below it, so the toggle no longer floats over scrolled content (CSS only).
+- **DL-03:** page 07 filters show user-facing labels in business order (stockout Low → High; confidence High → Not needed (fully
+  observed); risk High → Low). Stored values, filtering and counts are unchanged; the table shows the same labels, and the CSV keeps the stored codes.
+- **DL-04:** the page 07 economic-impact filter has an explicit "Equal cost (REV = 0)" option and a reconciliation line
+  (4,519 + 460 + 21 = 5,000). The selector moved to a wide slot so its selected label is no longer cut off. The drill-down no longer
+  calls the raw policy cheaper when REV = 0.
+- **DL-05:** page 10 shows the active versions from the served metadata (forecast-1.1, sim-1.1, with experiment IDs), the frozen
+  forecast-1.0 base (whose Q50 forecast-1.1 reuses) and the superseded runs; the runs table has a version column. No record was renamed or removed.
+- **DL-06 (new, found at retest):** primary-button labels ("Save manager decision", "Open in Decision Room") were slate on teal
+  (contrast 2.0:1) because a global paragraph colour overrode them; now white (5.3:1).
+- **Manager decisions:** records are validated before saving (clear message, nothing written if invalid); the Decision Room lists
+  the decisions saved for the selected store-SKU (read from Neon, so they survive refresh); page 10 shows decision IDs and the
+  `decision_history` events. Each save remains an append-only insert of a decision and its `created` event; there is still no
+  update or withdraw action in the app.
+- **Build indicator:** the sidebar and page 10 show the app version, Git commit, branch and process start time (`ldr.app.build`), so a
+  tester can match the live app to a commit. Nothing in it comes from credentials.
+- **Tests:** `tests/unit/test_app_product.py` and `tests/integration/test_app_uat_fixes.py` (23 tests).
+- **Documentation:** `docs/resume_evidence_pack.md` still showed the sim-1.0 decision-risk counts (HIGH 2,688 · MEDIUM 873); corrected
+  to the final sim-1.1 values (HIGH 2,689 · MEDIUM 872), with a note keeping the sim-1.0 figures. Historical records (`docs/results.md`,
+  `docs/project_completion_audit.md`) are unchanged.
+
 ## 2026-11-15: Production load, final Streamlit acceptance and cleanup
 - **Neon production:** the sim-1.1 / forecast-1.1 serving data is loaded and validated. Production holds 1,100,469 rows in 24 serving tables
   (the total the rehearsal predicted), migrations `001`–`003`, and `app_metadata` reports `sim-1.1` / `forecast-1.1`.

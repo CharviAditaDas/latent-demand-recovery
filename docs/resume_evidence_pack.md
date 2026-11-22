@@ -15,6 +15,8 @@ aggregation that no report states, it is marked **[derived]** with the artifact 
 > 0.54 pp on the primary grid and no verdict changed. The headline figures quoted here are unchanged: reference cell ΔNTC% +25.9%
 > (+24.6, +27.1), NTC 0.2525 → 0.1871, fill rate 74.8% → 81.4%, Regime A reference +12.1%. The Regime B external range is now +8.6% to +33.8%.
 > Regime A (no added censoring): 12/20 cells above zero, 8 contain zero, none below. Exact sim-1.1 values are in `docs/results_final_phase.md`.
+> Decision-risk counts in this pack are the final sim-1.1 values (HIGH 2,689 · MEDIUM 872 · LOW 1,439; corrected 2026-11-22). The sim-1.0
+> snapshot had HIGH 2,688 · MEDIUM 873, as recorded in `docs/results.md`.
 > Productization facts in this pack are current as of 2026-11-15: Neon holds 1,100,469 rows in 24 serving tables (sim-1.1); the app has 11 pages
 > and is deployed on Streamlit Community Cloud with a verified live Neon connection (all 11 pages passed the final acceptance test, `c542daa`).
 
@@ -299,8 +301,8 @@ projected-inventory version at L = 2. (`docs/methodology.md` §12)
 7. *Stockout intensity:* High tier changes most (63.8%); in RA, more artificial censoring → more order changes (HIGH up to 84.4% vs NONE up to 65.7%).
 8. *Recovery confidence:* order change rises steeply as confidence falls (49.7% → 69.3% → 81.2%).
 
-**Decision Risk Indicator (rule-based, not ML)** — `portfolio_indicators.parquet`: HIGH 2,688 (53.8%) ·
-MEDIUM 873 (17.5%) · LOW 1,439 (28.8%). Driver counts: material forecast divergence 3,018; raw vs
+**Decision Risk Indicator (rule-based, not ML)** — `portfolio_indicators.parquet`: HIGH 2,689 (53.8%) ·
+MEDIUM 872 (17.4%) · LOW 1,439 (28.8%). Driver counts: material forecast divergence 3,018; raw vs
 recovered order differs 2,961; high stockout exposure 312; Recovery Confidence LOW 303; order sensitive
 to cost ratio 205; major order change 21.
 
@@ -429,7 +431,7 @@ Lab · 07 Where Should We Act? · 08 Decision Room · 09 Methodology & Evidence 
 | Portfolio view with filters (07) | Filter 5,000 store-SKUs by city, category, tiers, confidence, risk, flags, REV sign; drill-down; hand-off to Decision Room | Which store-SKUs need action? | `portfolio_indicators` | A ranked review list |
 | Demand Visibility Score (02, 03, 07) | Share of trading hours in stock (0–100) | How much of the demand record can we see? | DVS; cohort mean 80.2; heatmap by volume × stockout tier | Know where sales history is unreliable |
 | Recovery Confidence (03, 07, 08) | HIGH/MEDIUM/LOW/NOT NEEDED from conformal interval width | How far can we trust the recovered number? | 90% conformal intervals; 52.8/38.7/6.1/2.4% | Trust, review or override |
-| Decision Risk Indicator (07, 08) | Rule-based LOW/MEDIUM/HIGH with named drivers | Should this order be automated or reviewed? | 5 drivers + major-change rule; 2,688 HIGH | Route HIGH-risk orders to a manager |
+| Decision Risk Indicator (07, 08) | Rule-based LOW/MEDIUM/HIGH with named drivers | Should this order be automated or reviewed? | 5 drivers + major-change rule; 2,689 HIGH | Route HIGH-risk orders to a manager |
 | Raw vs Recovered Decision Comparison (05, 08) | Side-by-side signal → forecast → order → fill rate → cost chain | What changes if we plan on recovered demand? | Recovered vs observed totals, forecasts, orders, simulated outcomes | Choose the planning signal |
 | Order Recommendation Explanation (08, step 5) | Factor-by-factor Newsvendor breakdown | Why this quantity? | On-hand, outstanding, median forecast, Cu/Co, critical ratio, order-up-to, lead time, shelf life | Explainable sign-off |
 | What-if Order Simulator / Manager override (08, steps 8–9) | Re-simulate the external week with Recommended, ±10% or a custom order using the validated research simulator | What happens if I order more or less? | Lost sales, spoilage, fill rate, NTC vs recommendation; day-by-day trajectory | Test an override before committing |
@@ -538,7 +540,7 @@ rule-based; the simulator is a deterministic simulation.
 | **E. Decision impact** |||||||
 | E1 | Orders changed | 59.2% of store-SKU orders (day 89); 47.7% of daily orders (EXT week) | COH | Decisions actually change | `decision_recommendations`; `scenario_value` | High |
 | E2 | Order uplift | +9.2% total recommended quantity (default); +4.6% to +21.1% across grid | COH | Magnitude | `decision_recommendations` [derived] | Medium |
-| E3 | Risk triage | 2,688 HIGH-risk of 5,000; LOW-confidence items: 81.2% changed, +56.2% quantity | COH | Confidence-aware decisions | `portfolio_indicators` | Medium |
+| E3 | Risk triage | 2,689 HIGH-risk of 5,000; LOW-confidence items: 81.2% changed, +56.2% quantity | COH | Confidence-aware decisions | `portfolio_indicators` | Medium |
 | **F. Business value** |||||||
 | F1 | Controlled value | Regime A +12.1% lower normalized cost (CI +9.6 to +14.6), Cu/Co 1, S 3 | COH RA | Known-demand benchmark, conservative | `scenario_value` | **Highest** |
 | F2 | Value vs censoring | Regime A +12.1% → +44.7% as censoring rises; raw fill 79.6% → 66.2% vs recovered ~82% | COH RA | When value appears | `scenario_value`, `simulation_runs` | High |
@@ -635,7 +637,7 @@ on it changes orders and lowers the cost of lost sales plus spoilage.
 
 **FORECASTING:** EXT WAPE 33.1% → 33.2% · bias −9.7% → +0.8% · high-stockout ITEST WAPE 32.3% → 27.9% · ~60% of next-day forecasts change materially.
 
-**DECISION IMPACT:** 59.2% of orders change (day 89) · 47.7% of daily orders (EXT week) · +9.2% order quantity · 2,688 store-SKUs flagged HIGH decision risk.
+**DECISION IMPACT:** 59.2% of orders change (day 89) · 47.7% of daily orders (EXT week) · +9.2% order quantity · 2,689 store-SKUs flagged HIGH decision risk.
 
 **BUSINESS VALUE:** Regime A +12.1% (CI +9.6 to +14.6) · Regime A HIGH censoring +44.7% · Regime B +8.6% to +33.8%, CI > 0 in 20/20 (upper-leaning) · fill rate 74.8% → 81.4%, lost sales −26.2% (Regime B default).
 

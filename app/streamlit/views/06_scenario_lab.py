@@ -110,7 +110,7 @@ else:
          "chip": ui.delta_chip(rr.loc["raw", "ntc_normalized"], rr.loc["recovered", "ntc_normalized"], "lower", kind="num", digits=4)},
     ])
 
-ui.section(st, "Sensitivity", "How the trade-off moves with the cost ratio", f"Shelf life {shelf} days. Raw policy in slate, recovered policy in teal.")
+ui.section(st, "Sensitivity", "How the trade-off moves with the cost ratio", f"Shelf life {ui.days(shelf)}. Raw policy in slate, recovered policy in teal.")
 ui.legend(st)
 t = runs[(runs.regime == regime) & (runs.window_name == window) & (runs.intensity == inten) & (runs.lead_time == lead) & (runs.shelf_life == shelf)]
 cols = st.columns(3, gap="medium")
